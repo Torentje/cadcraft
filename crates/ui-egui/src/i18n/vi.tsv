@@ -1851,7 +1851,6 @@ menu	Modify	Hiệu chỉnh
 	Model Tab	Thẻ Model
 	NE Isometric	Trục đo Đông Bắc
 	NW Isometric	Trục đo Tây Bắc
-	Raster Image Reference...	Tham chiếu ảnh Raster...
 	SE Isometric	Trục đo Đông Nam
 	SW Isometric	Trục đo Tây Nam
 	Top (2D Plan)	Trên (Mặt bằng 2D)
@@ -1869,7 +1868,6 @@ menu	Modify	Hiệu chỉnh
 	AutoLISP / VB.NET / C# IDE & NETLOAD Studio	AutoLISP / VB.NET / C# IDE & NETLOAD Studio
 	AutoLISP Commands (click to run)	Lệnh AutoLISP (nhấp để chạy)
 	AutoLISP Editor (.lsp)	Trình sửa AutoLISP (.lsp)
-	Bottom	Dưới
 	C# Plugin Editor (.cs)	Trình sửa Plugin C# (.cs)
 	C# source opened	Đã mở mã nguồn C#
 	Clear Log	Xóa nhật ký
@@ -1923,13 +1921,6 @@ menu	Modify	Hiệu chỉnh
 	no [CommandMethod] found	không tìm thấy [CommandMethod]
 	New AppID (e.g. CAD_XDATA)	AppID mới (ví dụ: CAD_XDATA)
 	+ Create CAD_XDATA Application	+ Tạo ứng dụng CAD_XDATA
-	Change	Thay đổi
-	Clip Xref	Xén tham chiếu ngoài
-	DView	Khung nhìn động
-	Raster Images	Ảnh raster
-	Units	Đơn vị
-	Xref	Tham chiếu ngoài
-	Xref Clip Frame	Khung xén tham chiếu ngoài
 	Drawing file is write-protected ({info}). Opened read-only.	Tệp bản vẽ được bảo vệ chống ghi ({info}). Đã mở ở chế độ chỉ đọc.
 	Open (Read-Only)	Mở (Chỉ đọc)
 	in use by {user} ({time})	đang được dùng bởi {user} ({time})
