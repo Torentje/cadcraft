@@ -12,6 +12,7 @@ use egui::{Color32, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
 use crate::CadApp;
 use crate::theme::Tokens;
 
+mod area_fill;
 mod cursor;
 mod cycle;
 mod draw;
@@ -24,6 +25,7 @@ mod press;
 mod viewport;
 mod widgets;
 
+use area_fill::{AreaPreviewCache, area_preview_fill};
 use cursor::{draw_crosshair, draw_snap_marker, draw_tracking, effective_point, override_cursor};
 use cycle::{CycleList, cycle_badge, cycle_click, cycle_list, over_canvas_menu, shift_space_cycle};
 pub(crate) use draw::{Look, draw_highlight, draw_list};
@@ -102,6 +104,8 @@ fn same_content(a: &ListKey, b: &ListKey) -> bool {
 #[derive(Default)]
 pub struct CanvasState {
     pub list: Option<DisplayList>,
+    /// AREA's fixed selected-edge validation, reused across cursor movements.
+    area_preview_cache: AreaPreviewCache,
     /// The font set the list was drawn with ([`cadcraft_fonts::ttf::generation`] and
     /// [`cadcraft_fonts::shx::generation`]): a new font folder redraws the text.
     font_generation: u64,
@@ -1338,6 +1342,11 @@ fn paint_canvas(frame: CanvasPaint<'_>) {
     // `xf` is the space being edited: paper space, or model space inside the active viewport.
     let preview_orbit =
         if app.session.running.as_ref().is_some_and(|r| r.id.starts_with("zoom")) { cadcraft_render::Orbit3d::default() } else { current_orbit };
+    // Do not retain AREA validation across separate commands or non-top 3D orbits. The exact
+    // coordinates in the cache key also cover Undo and changed selections.
+    if app.session.active_command_id() != Some("area") || !preview_orbit.is_top() {
+        app.canvas.area_preview_cache.clear();
+    }
     // While the Array window is open the pointer is over it, so fall back to the last canvas
     // cursor; every other command keeps today's behavior.
     let over_array = app.ui.dialog.as_deref() == Some("array") && app.session.cursor.is_finite();
@@ -1359,6 +1368,12 @@ fn paint_canvas(frame: CanvasPaint<'_>) {
         if !ents.is_empty()
             && let Ok(st) = app.session.state()
         {
+            // Paint translucent AREA fill below the unchanged rubber-band outline (2D top view only).
+            if preview_orbit.is_top()
+                && let Some(mesh) = area_preview_fill(app.session.active_command_id(), &ents, &xf, &mut app.canvas.area_preview_cache)
+            {
+                painter.add(Shape::mesh(mesh));
+            }
             let list = rebuilt_preview(&st.doc, ents.iter(), scale, preview_orbit);
             draw_list(painter, &xf, &list, bg, false);
         }
