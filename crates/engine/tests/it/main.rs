@@ -155,6 +155,7 @@ mod offset_preselection;
 mod ole_frame_transform;
 mod oops_command;
 mod options_profile;
+mod orbit_pivot_surfaces;
 mod osnap_opened_drawings;
 mod overkill;
 mod parallel_display_list;
