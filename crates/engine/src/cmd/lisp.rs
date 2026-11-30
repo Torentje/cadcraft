@@ -793,7 +793,8 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                 let Some(e) = d.entity(h) else { return Ok(json!({ "entities": [] })) };
                 let EntityKind::LwPolyline(pl) = &e.kind else { return Ok(json!({ "entities": [] })) };
                 let gpl = Polyline { vertices: pl.vertices.clone(), closed: pl.closed };
-                let Some(off) = super::modify::offset_polyline(&gpl, dist) else {
+                let gap = d.header.i64("OFFSETGAPTYPE", 0);
+                let Some(off) = super::modify::offset_polyline(&gpl, dist, gap) else {
                     return Ok(json!({ "entities": [] }));
                 };
                 (off, pl.closed, e.common.layer.clone())
