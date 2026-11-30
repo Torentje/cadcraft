@@ -88,7 +88,7 @@ impl PaperSize {
 
 /// Look up a paper size by canonical name or alias (case-insensitive; spaces, underscores, hyphens
 /// and parentheses are ignored, so `B5 (JIS)`, `b5-jis` and `b5jis` are one name).
-/// Also matches AutoCAD full-bleed / expand media names such as
+/// Also matches standard full-bleed / expand media names such as
 /// `"ISO full bleed A3 (297.00 x 420.00 MM)"` or `"ISO expand A3 (420.00 x 297.00 MM)"`.
 pub fn paper_size(name: &str) -> Option<&'static PaperSize> {
     // Full-width forms are what a Japanese keyboard or IME produces (`Ｂ５ (ＪＩＳ)`), so fold them

@@ -608,13 +608,27 @@ fn run_whohas(s: &mut Session, p: &Value) -> Result<Value> {
     {
         // Under the automation roots, the lock beside a file outside them is not looked at.
         crate::file_access::check_read(&path).map_err(|e| bad("whohas", e))?;
-        let holder = crate::drawlock::holder(std::path::Path::new(&path));
-        let msg = match &holder {
-            Some(h) => format!("{} is open by {}.", file_name(&path), h.describe()),
-            None => format!("Nobody has {} open (no current lock).", file_name(&path)),
-        };
-        s.echo(msg);
-        Ok(json!({ "path": path, "holder": holder }))
+        let pb = std::path::Path::new(&path);
+        if let Some(h) = crate::drawlock::holder(pb) {
+            s.echo(format!("{} is open by {}.", file_name(&path), h.describe()));
+            return Ok(json!({ "path": path, "holder": h }));
+        }
+        if is_lockable_drawing(pb)
+            && let Some(info) = crate::drawing_lock::read_lock_info(pb)
+        {
+            s.echo(format!("{} is {}.", file_name(&path), info.description()));
+            return Ok(json!({
+                "path": path,
+                "holder": {
+                    "user": info.user,
+                    "host": info.machine,
+                    "instance": "dwl",
+                    "opened": info.date_time,
+                }
+            }));
+        }
+        s.echo(format!("Nobody has {} open (no current lock).", file_name(&path)));
+        Ok(json!({ "path": path, "holder": Value::Null }))
     }
 }
 

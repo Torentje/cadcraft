@@ -1,4 +1,4 @@
-//! Drawing lock tests: AutoCAD-compatible `.dwl` and `.dwl2` locking, read-only enforcement and cleanup.
+//! Drawing lock tests: standard `.dwl` and `.dwl2` locking, read-only enforcement and cleanup.
 
 #![cfg(not(target_arch = "wasm32"))]
 

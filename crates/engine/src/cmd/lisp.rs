@@ -177,7 +177,24 @@ impl Interactive for ApploadM {
 
 // ---------------- .NET Bridge (`dotnet.bridge`) ----------------
 
-/// Return the AutoCAD ActiveX / ObjectDBX class name (`ObjectName`) for an entity kind.
+const MAX_POLYLINE_COORDS: usize = 200_000;
+
+/// Parse a coordinate array from JSON, enforcing `MAX_POLYLINE_COORDS` and finite values.
+fn parse_finite_coords(arr: &[Value]) -> Result<Vec<f64>> {
+    if arr.len() > MAX_POLYLINE_COORDS {
+        return Err(bad("dotnet.bridge", "too many coordinates"));
+    }
+    let mut out = Vec::with_capacity(arr.len());
+    for v in arr {
+        let Some(f) = v.as_f64().filter(|x| x.is_finite()) else {
+            return Err(bad("dotnet.bridge", "coordinates must be finite numbers"));
+        };
+        out.push(f);
+    }
+    Ok(out)
+}
+
+/// Return the DXF / ObjectDBX class name (`ObjectName`) for an entity kind.
 fn acad_object_name(k: &EntityKind) -> &'static str {
     match k {
         EntityKind::LwPolyline(_) => "AcDbPolyline",
@@ -447,14 +464,14 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             Ok(json!({ "ok": true }))
         }
         "add_lwpolyline" => {
-            let coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
-            let mut vertices = Vec::new();
-            let mut i = 0;
-            while i + 1 < coords.len() {
-                let x = coords[i].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                let y = coords[i + 1].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                vertices.push(PolyVertex::new(Vec2::new(x, y)));
-                i += 2;
+            let raw_coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
+            if raw_coords.len() % 2 != 0 {
+                return Err(bad("dotnet.bridge", "`coordinates` must have an even length"));
+            }
+            let coords = parse_finite_coords(raw_coords)?;
+            let mut vertices = Vec::with_capacity(coords.len() / 2);
+            for pair in coords.as_chunks::<2>().0 {
+                vertices.push(PolyVertex::new(Vec2::new(pair[0], pair[1])));
             }
             let closed = p.get("closed").and_then(Value::as_bool).unwrap_or(false);
             let const_width = p.get("constantWidth").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(0.0);
@@ -475,20 +492,14 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             Ok(dotnet_entity_json(d, e))
         }
         "add_3dpoly" => {
-            let coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
-            let mut points = Vec::new();
-            let mut i = 0;
-            while i + 2 < coords.len() {
-                let x = coords[i].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                let y = coords[i + 1].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                let z = coords[i + 2].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                points.push(Vec3::new(x, y, z));
-                i += 3;
+            let raw_coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
+            let coords = parse_finite_coords(raw_coords)?;
+            let mut points = Vec::with_capacity(coords.len() / 3);
+            for tri in coords.as_chunks::<3>().0 {
+                points.push(Vec3::new(tri[0], tri[1], tri[2]));
             }
             if points.is_empty() && coords.len() >= 2 {
-                let x = coords[0].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                let y = coords[1].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                points.push(Vec3::new(x, y, 0.0));
+                points.push(Vec3::new(coords[0], coords[1], 0.0));
             }
             let closed = p.get("closed").and_then(Value::as_bool).unwrap_or(false);
             let space = s.space();
@@ -708,16 +719,14 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                             pl.const_width = w;
                         }
                         if let Some(arr) = p.get("coordinates").and_then(Value::as_array) {
-                            let mut verts = Vec::new();
-                            let mut i = 0;
-                            while i + 1 < arr.len() {
-                                let x = arr[i].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                                let y = arr[i + 1].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                                verts.push(PolyVertex::new(Vec2::new(x, y)));
-                                i += 2;
+                            if arr.len() % 2 != 0 {
+                                return;
                             }
-                            if !verts.is_empty() {
-                                pl.vertices = verts;
+                            if let Ok(coords) = parse_finite_coords(arr) {
+                                let verts: Vec<PolyVertex> = coords.as_chunks::<2>().0.iter().map(|c| PolyVertex::new(Vec2::new(c[0], c[1]))).collect();
+                                if !verts.is_empty() {
+                                    pl.vertices = verts;
+                                }
                             }
                         }
                     }
@@ -726,17 +735,14 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                             pl.closed = c;
                         }
                         if let Some(arr) = p.get("coordinates").and_then(Value::as_array) {
-                            let mut pts = Vec::new();
-                            let mut i = 0;
-                            while i + 2 < arr.len() {
-                                let x = arr[i].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                                let y = arr[i + 1].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                                let z = arr[i + 2].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0);
-                                pts.push(Vec3::new(x, y, z));
-                                i += 3;
+                            if arr.len() % 3 != 0 {
+                                return;
                             }
-                            if !pts.is_empty() {
-                                pl.points = pts;
+                            if let Ok(coords) = parse_finite_coords(arr) {
+                                let pts: Vec<Vec3> = coords.as_chunks::<3>().0.iter().map(|c| Vec3::new(c[0], c[1], c[2])).collect();
+                                if !pts.is_empty() {
+                                    pl.points = pts;
+                                }
                             }
                         }
                     }
@@ -786,9 +792,13 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
         "offset_lwpolyline" => {
             let h_str = str_param(p, "handle").ok_or_else(|| bad("dotnet.bridge", "`handle` required"))?;
             let h = Handle::parse_hex(h_str).ok_or_else(|| bad("dotnet.bridge", "invalid handle"))?;
-            let dist = p.get("distance").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(0.0);
+            let dist = p
+                .get("distance")
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite() && *v != 0.0)
+                .ok_or_else(|| bad("dotnet.bridge", "non-zero finite `distance` required"))?;
             let space = s.space();
-            let (verts, closed, layer) = {
+            let (verts, closed, const_width, elevation, plinegen, layer) = {
                 let d = s.doc()?;
                 let Some(e) = d.entity(h) else { return Ok(json!({ "entities": [] })) };
                 let EntityKind::LwPolyline(pl) = &e.kind else { return Ok(json!({ "entities": [] })) };
@@ -797,12 +807,15 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                 let Some(off) = super::modify::offset_polyline(&gpl, dist, gap) else {
                     return Ok(json!({ "entities": [] }));
                 };
-                (off, pl.closed, e.common.layer.clone())
+                if !off.iter().all(|v| v.p.is_finite() && v.bulge.is_finite()) {
+                    return Ok(json!({ "entities": [] }));
+                }
+                (off, pl.closed, pl.const_width, pl.elevation, pl.plinegen, e.common.layer.clone())
             };
             let d = s.doc_mut()?;
             let new_h = d.new_handle();
             let mut ent =
-                Entity::new(new_h, EntityKind::LwPolyline(LwPolyline { vertices: verts, closed, const_width: 0.0, elevation: 0.0, plinegen: false }));
+                Entity::new(new_h, EntityKind::LwPolyline(LwPolyline { vertices: verts, closed, const_width, elevation, plinegen }));
             ent.common.layer = layer;
             if let Some(st) = d.space_mut(&space) {
                 st.push(ent);
@@ -894,6 +907,9 @@ impl Interactive for DotNetPickM {
                     Ok(Step::Done)
                 }
                 Input::Point(p) => {
+                    if !p.is_finite() {
+                        return Ok(Step::Continue);
+                    }
                     let ap = s.pixel_size() * s.settings.pickbox.max(1.0) * 2.0;
                     let space = s.space();
                     let orbit = s.edit_orbit();
@@ -945,8 +961,12 @@ impl Interactive for DotNetPickM {
             "distance" => match i {
                 Input::Point(p) => {
                     let b = self.base.unwrap_or(s.last_point);
+                    let len = (p - b).len();
+                    if !p.is_finite() || !len.is_finite() {
+                        return Ok(Step::Continue);
+                    }
                     s.dotnet_pick.status = "ok".into();
-                    s.dotnet_pick.value = Some((p - b).len());
+                    s.dotnet_pick.value = Some(len);
                     s.dotnet_pick.point = Some([p.x, p.y, 0.0]);
                     Ok(Step::Done)
                 }
@@ -970,8 +990,12 @@ impl Interactive for DotNetPickM {
             "angle" => match i {
                 Input::Point(p) => {
                     let b = self.base.unwrap_or(s.last_point);
+                    let ang = (p.y - b.y).atan2(p.x - b.x);
+                    if !p.is_finite() || !ang.is_finite() {
+                        return Ok(Step::Continue);
+                    }
                     s.dotnet_pick.status = "ok".into();
-                    s.dotnet_pick.value = Some((p.y - b.y).atan2(p.x - b.x));
+                    s.dotnet_pick.value = Some(ang);
                     s.dotnet_pick.point = Some([p.x, p.y, 0.0]);
                     Ok(Step::Done)
                 }
@@ -994,6 +1018,9 @@ impl Interactive for DotNetPickM {
             },
             _ => match i {
                 Input::Point(p) => {
+                    if !p.is_finite() {
+                        return Ok(Step::Continue);
+                    }
                     s.last_point = p;
                     s.dotnet_pick.status = "ok".into();
                     s.dotnet_pick.point = Some([p.x, p.y, 0.0]);
@@ -1008,7 +1035,9 @@ impl Interactive for DotNetPickM {
         }
     }
     fn preview(&self, _s: &Session, c: Vec2) -> Vec<EntityKind> {
-        if let Some(b) = self.base
+        if c.is_finite()
+            && let Some(b) = self.base
+            && b.is_finite()
             && matches!(self.mode.as_str(), "point" | "distance" | "angle")
         {
             return vec![EntityKind::Line(Line { a: b.to3(0.0), b: c.to3(0.0) })];
