@@ -74,6 +74,39 @@ fn poly_grip(p: &LwPolyline, index: usize) -> Option<PolyGrip> {
     None
 }
 
+/// Stretch a secondary grip (`index > 0`) on a table: broken parts move independently, unbroken corner grip 1 scales.
+fn stretch_table_grip(k: &mut EntityKind, index: usize, from: Vec2, to: Vec2, delta: Vec2) -> Option<()> {
+    let EntityKind::Table(t) = k else { return None };
+    if t.is_broken()
+        && let Some(b) = &mut t.breaks
+    {
+        let i = index - 1;
+        if b.offsets.len() <= i {
+            b.offsets.resize(i + 1, Vec2::ZERO);
+        }
+        if let Some(o) = b.offsets.get_mut(i) {
+            *o += delta;
+        }
+        return Some(());
+    }
+    if index == 1 {
+        let fixed = t.insert.xy();
+        let d_orig = from - fixed;
+        let d_new = to - fixed;
+        let len_orig = d_orig.len();
+        if len_orig > 1e-9 {
+            let scale = d_new.dot(d_orig.normalized()) / len_orig;
+            if scale > 1e-6 && scale.is_finite() {
+                let m = Mat3::scale_about(fixed, scale);
+                k.transform(&m);
+                return Some(());
+            }
+        }
+        return None;
+    }
+    Some(())
+}
+
 /// The shape after dragging grip `index` to `to` (STRETCH mode). `None` when the grip does not
 /// exist or the result would be degenerate.
 pub fn stretch_grip(kind: &EntityKind, index: usize, to: Vec2) -> Option<EntityKind> {
@@ -84,35 +117,10 @@ pub fn stretch_grip(kind: &EntityKind, index: usize, to: Vec2) -> Option<EntityK
     let from = *grips.get(index)?;
     let delta = to - from;
     let mut k = kind.clone();
-    // The further parts of a broken table move on their own; an unbroken table's corner grip scales it.
-    if index > 0
-        && let EntityKind::Table(t) = &mut k
-    {
-        if t.is_broken()
-            && let Some(b) = &mut t.breaks
-        {
-            let i = index - 1;
-            if b.offsets.len() <= i {
-                b.offsets.resize(i + 1, Vec2::ZERO);
-            }
-            if let Some(o) = b.offsets.get_mut(i) {
-                *o += delta;
-            }
+    if index > 0 && matches!(k, EntityKind::Table(_)) {
+        stretch_table_grip(&mut k, index, from, to, delta)?;
+        if matches!(&k, EntityKind::Table(t) if t.is_broken() || index == 1) {
             return Some(k);
-        } else if index == 1 {
-            let fixed = t.insert.xy();
-            let d_orig = from - fixed;
-            let d_new = to - fixed;
-            let len_orig = d_orig.len();
-            if len_orig > 1e-9 {
-                let scale = d_new.dot(d_orig.normalized()) / len_orig;
-                if scale > 1e-6 && scale.is_finite() {
-                    let m = Mat3::scale_about(fixed, scale);
-                    k.transform(&m);
-                    return Some(k);
-                }
-            }
-            return None;
         }
     }
     match &mut k {
@@ -156,7 +164,14 @@ pub fn stretch_grip(kind: &EntityKind, index: usize, to: Vec2) -> Option<EntityK
         EntityKind::Polyline3d(p) => set_xy(p.points.get_mut(index)?, to),
         EntityKind::Spline(sp) => {
             if sp.fit.is_empty() {
-                *sp.control.get_mut(index)? = to;
+                // A closed spline's repeats of the control vertex move with it (#3566).
+                let copies = sp.control_copies(index);
+                if copies.is_empty() {
+                    return None;
+                }
+                for i in copies {
+                    *sp.control.get_mut(i)? = to;
+                }
             } else {
                 let mut fit = sp.fit.clone();
                 *fit.get_mut(index)? = to;
