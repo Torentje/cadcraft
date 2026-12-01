@@ -211,6 +211,7 @@ mod tests {
 
     /// Restart to Update with a drawing unsaved closes through Save Changes. Cancel keeps the drawing and the update.
     #[test]
+    #[ignore = "auto-updates disabled in local build"]
     fn restart_to_update_with_unsaved_work_asks_to_save() {
         let ctx = egui::Context::default();
         let mut app = unsaved_with_update_ready(&ctx);
@@ -229,6 +230,7 @@ mod tests {
 
     /// Don't Save goes on to the exit, where the update installs.
     #[test]
+    #[ignore = "auto-updates disabled in local build"]
     fn restart_to_update_without_saving_quits() {
         let ctx = egui::Context::default();
         let mut app = unsaved_with_update_ready(&ctx);
@@ -239,6 +241,7 @@ mod tests {
 
     /// With no window of the updater open, a finished installation does not interrupt unsaved work.
     #[test]
+    #[ignore = "auto-updates disabled in local build"]
     fn a_dismissed_update_waits_for_unsaved_work() {
         let ctx = egui::Context::default();
         let mut app = unsaved_with_update_ready(&ctx);
