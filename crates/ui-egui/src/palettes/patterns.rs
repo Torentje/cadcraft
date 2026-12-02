@@ -38,10 +38,28 @@ thread_local! {
 
 /// The swatches of the patterns offered now, made again only when the list changes (a `.pat`
 /// file loaded more patterns).
+fn same_lines(a: &[cadcraft_engine::doc::library::PatternLine], b: &[cadcraft_engine::doc::library::PatternLine]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| {
+            x.angle.to_bits() == y.angle.to_bits()
+                && x.origin.0.to_bits() == y.origin.0.to_bits()
+                && x.origin.1.to_bits() == y.origin.1.to_bits()
+                && x.delta.0.to_bits() == y.delta.0.to_bits()
+                && x.delta.1.to_bits() == y.delta.1.to_bits()
+                && x.dashes.len() == y.dashes.len()
+                && x.dashes.iter().zip(&y.dashes).all(|(dx, dy)| dx.to_bits() == dy.to_bits())
+        })
+}
+
+fn same_choices(a: &[PatternChoice], b: &[PatternChoice]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| x.name == y.name && x.description == y.description && same_lines(&x.lines, &y.lines))
+}
+
 fn swatches(choices: &[PatternChoice]) -> Arc<Vec<Swatch>> {
     SWATCHES.with(|cell| {
         let mut cache = cell.borrow_mut();
-        if cache.0 != choices {
+        if !same_choices(&cache.0, choices) {
             let previews = choices.iter().map(swatch).collect();
             *cache = (choices.to_vec(), Arc::new(previews));
         }
@@ -134,7 +152,7 @@ fn gallery(ui: &mut egui::Ui, current: &str, filter: &str, side: Option<f32>, de
             shown.iter().filter(|s| filter.is_empty() || s.name.to_lowercase().contains(&filter) || s.description.to_lowercase().contains(&filter))
         {
             let Some(side) = side else {
-                let label = if details { format!("{}    {}", s.name, s.description) } else { s.name.clone() };
+                let label = if details && !s.description.trim().is_empty() { format!("{}    {}", s.name, s.description) } else { s.name.clone() };
                 if ui.add_sized([row_width, LABEL_H + GAP], egui::Button::selectable(s.name.eq_ignore_ascii_case(current), label)).clicked() {
                     chosen = Some(s.name.clone());
                 }

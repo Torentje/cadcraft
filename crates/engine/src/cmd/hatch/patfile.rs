@@ -112,7 +112,7 @@ pub fn register_drawing_patterns(d: &cadcraft_doc::Drawing) {
         if user.len() >= MAX_USER_PATTERNS {
             break;
         }
-        if !h.pattern_lines.is_empty() && known.insert(h.pattern.to_ascii_uppercase()) && !is_reserved_pattern_name(&h.pattern) {
+        if !h.pattern.trim().is_empty() && !h.pattern_lines.is_empty() && known.insert(h.pattern.to_ascii_uppercase()) && !is_reserved_pattern_name(&h.pattern) {
             user.push(UserPattern { name: h.pattern.clone(), description: String::new(), lines: h.pattern_lines.clone() });
         }
     }

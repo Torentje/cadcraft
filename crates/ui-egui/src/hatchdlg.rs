@@ -123,7 +123,13 @@ impl CustomPattern {
         }
         let mut text = format!("*{name}, Custom pattern\n");
         for family in &self.families {
-            if !family.angle.is_finite() || !family.spacing.is_finite() || family.spacing <= 0.0 {
+            if !family.angle.is_finite()
+                || !family.origin.0.is_finite()
+                || !family.origin.1.is_finite()
+                || !family.shift.is_finite()
+                || !family.spacing.is_finite()
+                || family.spacing <= 0.0
+            {
                 return None;
             }
             text.push_str(&format!("{},{},{},{},{}", family.angle, family.origin.0, family.origin.1, family.shift, family.spacing));
@@ -349,7 +355,7 @@ pub fn ok_call(st: &HatchDlgState) -> Option<(&'static str, Value)> {
 /// Take a HATCHPICK's picks into the dialog (Hatch picks are taken by `resume`).
 pub fn merge_picks(st: &mut HatchDlgState, picks: HatchPicks) {
     match picks.mode {
-        PickMode::Points | PickMode::TileRect | PickMode::Objects => {
+        PickMode::Points | PickMode::Objects => {
             st.points.extend(picks.points.iter().map(|q| [q.x, q.y]));
             for h in picks.handles {
                 if !st.handles.contains(&h) {
@@ -363,7 +369,7 @@ pub fn merge_picks(st: &mut HatchDlgState, picks: HatchPicks) {
                 st.fill.specified = true;
             }
         }
-        PickMode::Hatch => {}
+        PickMode::Hatch | PickMode::TileRect => {}
     }
     st.error = None;
 }
@@ -466,17 +472,22 @@ pub fn resume(app: &mut CadApp) {
         let Some(mut next) = next else { return };
         next.space = st.space.clone();
         st = next;
-    } else if let Some(p) = picks {
-        if st.capture_tile && mode == PickMode::TileRect {
+    } else {
+        let was_capture = st.capture_tile && mode == PickMode::TileRect;
+        if mode == PickMode::TileRect {
             st.capture_tile = false;
-            if let [a, b] = p.points.as_slice() {
-                match capture_draft(app, *a, *b) {
-                    Ok(pattern) => st.custom = Some(pattern),
-                    Err(message) => st.error = Some(message),
+        }
+        if let Some(p) = picks {
+            if was_capture {
+                if let [a, b] = p.points.as_slice() {
+                    match capture_draft(app, *a, *b) {
+                        Ok(pattern) => st.custom = Some(pattern),
+                        Err(message) => st.error = Some(message),
+                    }
                 }
+            } else {
+                merge_picks(&mut st, p);
             }
-        } else {
-            merge_picks(&mut st, p);
         }
     }
     app.hatch_dlg = Some(st);

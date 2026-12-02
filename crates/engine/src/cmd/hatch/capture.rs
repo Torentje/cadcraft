@@ -39,9 +39,12 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// A PAT family repeats along an integer combination of the two tile edges.
 /// The perpendicular neighbour is a second combination with determinant one.
-fn captured_family(start: Vec2, end: Vec2, u: Vec2, v: Vec2, m: i32, n: i32) -> PatternLine {
+fn captured_family(start: Vec2, end: Vec2, u: Vec2, v: Vec2, m: i32, n: i32) -> std::result::Result<PatternLine, &'static str> {
     let along = u * f64::from(m) + v * f64::from(n);
     let period = along.len();
+    if !period.is_finite() || period <= 1e-12 {
+        return Err("Captured tile family has an invalid period.");
+    }
     let dir = along / period;
     // Extended Euclid: a*m + b*n = 1, so the neighbour is -b*u + a*v.
     let (mut r, mut t) = (m, n);
@@ -54,12 +57,24 @@ fn captured_family(start: Vec2, end: Vec2, u: Vec2, v: Vec2, m: i32, n: i32) -> 
     }
     let neighbour = (v * f64::from(a) - u * f64::from(b)) / f64::from(r);
     let len = start.dist(end);
-    PatternLine {
-        origin: (start.x, start.y),
-        angle: dir.y.atan2(dir.x).to_degrees(),
-        delta: (neighbour.dot(dir), u.cross(v) / period),
-        dashes: if len >= period { Vec::new() } else { vec![len, len - period] },
+    let angle = dir.y.atan2(dir.x).to_degrees();
+    let delta_x = neighbour.dot(dir);
+    let delta_y = u.cross(v) / period;
+    if !start.x.is_finite()
+        || !start.y.is_finite()
+        || !angle.is_finite()
+        || !delta_x.is_finite()
+        || !delta_y.is_finite()
+        || !len.is_finite()
+    {
+        return Err("Captured tile geometry exceeds finite pattern bounds.");
     }
+    Ok(PatternLine {
+        origin: (start.x, start.y),
+        angle,
+        delta: (delta_x, delta_y),
+        dashes: if len >= period { Vec::new() } else { vec![len, len - period] },
+    })
 }
 
 fn capture_lines(d: &Drawing, space: &Space, a: Vec2, b: Vec2) -> std::result::Result<Vec<PatternLine>, &'static str> {
@@ -98,6 +113,9 @@ fn capture_lines(d: &Drawing, space: &Space, a: Vec2, b: Vec2) -> std::result::R
         }
     }
     let area = u.cross(v);
+    if !area.is_finite() || area.abs() <= 1e-18 {
+        return Err("Tile edges are degenerate or exceed finite bounds.");
+    }
     let coords = |p: Vec2| Vec2::new(p.cross(v) / area, u.cross(p) / area);
     let world = |p: Vec2| u * p.x + v * p.y;
     let mut families = Vec::new();
@@ -141,7 +159,10 @@ fn capture_lines(d: &Drawing, space: &Space, a: Vec2, b: Vec2) -> std::result::R
             (gcd, k) = (k, gcd % k);
         }
         if gcd != 0 {
-            families.push(captured_family(start, end, u, v, m / gcd, n / gcd));
+            if families.len() >= cadcraft_doc::library::files::MAX_PATTERN_FAMILIES {
+                return Err("Too many line segments for a custom hatch pattern.");
+            }
+            families.push(captured_family(start, end, u, v, m / gcd, n / gcd)?);
         }
         Ok(())
     };

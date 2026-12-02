@@ -532,7 +532,14 @@ fn pattern_lines_within(
         let origin = h.origin + Vec2::new(fam.origin.0, fam.origin.1).rotate(h.angle) * scale;
         let delta = Vec2::new(fam.delta.0, fam.delta.1).rotate(ang) * scale;
         let spacing = (Vec2::new(fam.delta.0, fam.delta.1).y * scale).abs();
-        if !spacing.is_finite() || spacing < 1e-9 {
+        if !ang.is_finite()
+            || !origin.x.is_finite()
+            || !origin.y.is_finite()
+            || !delta.x.is_finite()
+            || !delta.y.is_finite()
+            || !spacing.is_finite()
+            || spacing < 1e-9
+        {
             continue;
         }
         let dashes: Vec<f64> = fam.dashes.iter().map(|d| d * scale).collect();
@@ -690,10 +697,13 @@ impl Family<'_> {
                 return;
             }
             let offset = shift_per_line * k as f64;
+            if !offset.is_finite() {
+                return;
+            }
             if many_rows {
                 *work -= 1;
                 let phase = (lo.x - offset).rem_euclid(pat_len);
-                if phase > self.dashes[0] && pat_len - phase > hi.x - lo.x {
+                if !phase.is_finite() || (phase > self.dashes[0] && pat_len - phase > hi.x - lo.x) {
                     continue;
                 }
                 if crossings_charge > *work {
