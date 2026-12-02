@@ -21,7 +21,7 @@ use craft_dxf::Tag;
 
 use super::builtins::args_err;
 use super::eval::{Ctx, Flow, Need};
-use super::value::{PickSet, Value, to_text};
+use super::value::{PickSet, RecordName, Value, equal, to_text};
 use super::{BlockSlots, LispError};
 use crate::{Input, Session};
 
@@ -120,9 +120,14 @@ pub fn command(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
                 }
             }
             Value::Ename(h) => named(ctx.s, *h, None),
+            // An INSERT's record (#1660) is no object of the drawing: it picks nothing.
+            Value::Record(_) => feed(ctx.s, Input::Pick(Vec::new())),
             Value::PickSet(p) => feed(ctx.s, Input::Pick(items(p))),
             Value::Cons(_) => {
                 if let Some(p) = arg.as_point() {
+                    if !p.iter().all(|c| c.is_finite()) {
+                        return Err(LispError::bad_arg("finite point", arg));
+                    }
                     ctx.s.pending_point_z = Some(p[2]);
                     // A routine's points are in the current UCS, as typed ones are.
                     let w = ctx.s.input_ucs().to_wcs(Vec2::new(p[0], p[1]));
@@ -332,8 +337,8 @@ pub(super) fn groups_to_list(tags: &[Tag]) -> Vec<Value> {
 const MAX_GROUP_TEXT: usize = 32 << 20;
 
 /// An association list back to DXF groups (points split into x, y, z groups). The type
-/// (`0`), the entity name (`-1`), the handle (`5`), the owner (`330`) and the layout (`410`) are
-/// left out: they aren't the entity's to set.
+/// (`0`), the entity name (`-1`), the owner of a record (`-2`) and of the entity (`330`), the
+/// handle (`5`) and the layout (`410`) are left out: they aren't the entity's to set.
 fn list_to_groups(list: &Value) -> Result<(String, Vec<Tag>), LispError> {
     let mut kind = None;
     let mut tags = Vec::new();
@@ -349,7 +354,7 @@ fn list_to_groups(list: &Value) -> Result<(String, Vec<Tag>), LispError> {
                     other => return Err(LispError::bad_arg("stringp", other)),
                 })
             }
-            -1 | -3 | 5 | 330 | 360 | 410 | 102 => {}
+            -1 | -2 | -3 | 5 | 330 | 360 | 410 | 102 => {}
             _ if point_group(code) && matches!(v, Value::Cons(_)) => {
                 let p = v.as_point().ok_or_else(|| LispError::bad_arg("2D/3D point", &v))?;
                 tags.push(Tag::f(code, p[0]));
@@ -380,69 +385,375 @@ fn space_of(d: &cadcraft_doc::Drawing, h: Handle) -> Option<Space> {
     d.space_of(h)
 }
 
-const SUB_BIT: u64 = 1u64 << 63;
-const SUB_SEQEND: usize = 0x7FFF;
+// ---------------- sub-entities: INSERT ATTRIBs/SEQEND (#1660) & Polyline3d VERTEX/SEQEND ----------------
 
-fn make_sub_handle(parent: Handle, index: usize) -> Handle {
-    Handle(SUB_BIT | ((index as u64 & 0x7FFF) << 48) | (parent.0 & 0x0000_FFFF_FFFF_FFFF))
+/// The most names one drawing's LISP holds for sub-entity records at once: a routine can't fill
+/// memory by walking. At the limit `entnext` gives no *new* name (`nil`) until names end (an
+/// erased owner, Undo, ATTSYNC) and make room; the names already given still hold.
+const MAX_RECORD_NAMES: usize = 65_536;
+
+enum RecordKind {
+    Attrib(String),
+    InsertSeqend,
+    Vertex,
+    PolylineSeqend,
 }
 
-fn split_sub_handle(h: Handle) -> Option<(Handle, usize)> {
-    if h.0 & SUB_BIT == 0 {
-        None
-    } else {
-        let index = ((h.0 >> 48) & 0x7FFF) as usize;
-        let parent = Handle(h.0 & 0x0000_FFFF_FFFF_FFFF);
-        Some((parent, index))
-    }
+/// What a name given to an INSERT's ATTRIB/SEQEND or Polyline3d's VERTEX/SEQEND stands for.
+struct Record {
+    owner: Handle,
+    slot: usize,
+    kind: RecordKind,
 }
 
-fn sub_entity_count(e: &Entity) -> usize {
-    match &e.kind {
-        cadcraft_doc::EntityKind::Polyline3d(p) => p.points.len(),
-        cadcraft_doc::EntityKind::Insert(i) => i.attribs.len(),
-        _ => 0,
-    }
-}
-
-fn sub_entget(h: Handle, parent: &Entity, index: usize) -> Option<Value> {
-    let mut items = vec![Value::cons(Value::Int(-1), Value::Ename(h))];
-    if index == SUB_SEQEND {
-        items.push(Value::cons(Value::Int(0), Value::str("SEQEND")));
-        items.push(Value::cons(Value::Int(8), Value::str(&parent.common.layer)));
-        return Some(Value::list(items));
-    }
-    match &parent.kind {
-        cadcraft_doc::EntityKind::Polyline3d(p) => {
-            let v = p.points.get(index)?;
-            items.push(Value::cons(Value::Int(0), Value::str("VERTEX")));
-            items.push(Value::cons(Value::Int(8), Value::str(&parent.common.layer)));
-            items.push(Value::list(vec![Value::Int(10), Value::Real(v.x), Value::Real(v.y), Value::Real(v.z)]));
-            items.push(Value::cons(Value::Int(70), Value::Int(32)));
-            Some(Value::list(items))
+impl Record {
+    /// Whether the owner still has the same kind of record in this slot.
+    fn holds(&self, d: &cadcraft_doc::Drawing) -> bool {
+        match (d.entity(self.owner).map(|e| &e.kind), &self.kind) {
+            (Some(cadcraft_doc::EntityKind::Insert(i)), RecordKind::Attrib(tag)) if !i.attribs.is_empty() => {
+                i.attribs.get(self.slot).is_some_and(|a| a.tag.eq_ignore_ascii_case(tag))
+            }
+            (Some(cadcraft_doc::EntityKind::Insert(i)), RecordKind::InsertSeqend) if !i.attribs.is_empty() => {
+                self.slot == i.attribs.len()
+            }
+            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::Vertex) if !p.points.is_empty() => {
+                self.slot < p.points.len()
+            }
+            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::PolylineSeqend) if !p.points.is_empty() => {
+                self.slot == p.points.len()
+            }
+            _ => false,
         }
-        cadcraft_doc::EntityKind::Insert(ins) => {
-            let att = ins.attribs.get(index)?;
-            items.push(Value::cons(Value::Int(0), Value::str("ATTRIB")));
-            items.push(Value::cons(Value::Int(8), Value::str(&parent.common.layer)));
-            items.push(Value::list(vec![
-                Value::Int(10),
-                Value::Real(att.text.insert.x),
-                Value::Real(att.text.insert.y),
-                Value::Real(att.text.insert.z),
-            ]));
-            items.push(Value::cons(Value::Int(40), Value::Real(att.text.height)));
-            items.push(Value::cons(Value::Int(1), Value::str(&att.text.value)));
-            items.push(Value::cons(Value::Int(2), Value::str(&att.tag)));
-            items.push(Value::cons(Value::Int(50), Value::Real(att.text.rotation)));
-            Some(Value::list(items))
+    }
+}
+
+fn record_kind_at(d: &cadcraft_doc::Drawing, owner: Handle, slot: usize) -> Option<RecordKind> {
+    match d.entity(owner).map(|e| &e.kind) {
+        Some(cadcraft_doc::EntityKind::Insert(i)) if !i.attribs.is_empty() && crate::cmd::file::entity_sub_record().is_some() => {
+            if let Some(a) = i.attribs.get(slot) {
+                Some(RecordKind::Attrib(a.tag.clone()))
+            } else if slot == i.attribs.len() {
+                Some(RecordKind::InsertSeqend)
+            } else {
+                None
+            }
+        }
+        Some(cadcraft_doc::EntityKind::Polyline3d(p)) if !p.points.is_empty() => {
+            if slot < p.points.len() {
+                Some(RecordKind::Vertex)
+            } else if slot == p.points.len() {
+                Some(RecordKind::PolylineSeqend)
+            } else {
+                None
+            }
         }
         _ => None,
     }
 }
 
+fn sub_record_count(d: &cadcraft_doc::Drawing, owner: Handle) -> Option<usize> {
+    match d.entity(owner).map(|e| &e.kind) {
+        Some(cadcraft_doc::EntityKind::Insert(i)) if !i.attribs.is_empty() && crate::cmd::file::entity_sub_record().is_some() => {
+            Some(i.attribs.len())
+        }
+        Some(cadcraft_doc::EntityKind::Polyline3d(p)) if !p.points.is_empty() => Some(p.points.len()),
+        _ => None,
+    }
+}
+
+/// The names a drawing's LISP gave to INSERTs' ATTRIBs/SEQENDs (#1660) and Polyline3d VERTEXs.
+/// These records have no handle of their own in the drawing, and their names are not handles
+/// ([`RecordName`]): nothing a drawing, a copy of it or another session gives out can ever be
+/// one.
+#[derive(Default)]
+pub(crate) struct RecordNames {
+    by_owner: HashMap<Handle, HashMap<usize, RecordName>>,
+    by_name: HashMap<u64, Record>,
+    epoch: u64,
+}
+
+impl RecordNames {
+    fn expire(&mut self, epoch: u64) {
+        if self.epoch != epoch {
+            self.by_owner.clear();
+            self.by_name.clear();
+            self.epoch = epoch;
+        }
+    }
+
+    fn retire(&mut self, id: u64) {
+        if let Some(r) = self.by_name.remove(&id)
+            && let Some(slots) = self.by_owner.get_mut(&r.owner)
+            && slots.get(&r.slot).is_some_and(|n| n.id == id)
+        {
+            slots.remove(&r.slot);
+            if slots.is_empty() {
+                self.by_owner.remove(&r.owner);
+            }
+        }
+    }
+
+    /// End the names of the removed entity. Restoring it does not revive any of its names.
+    pub(crate) fn erased(&mut self, e: &Entity) {
+        if let Some(slots) = self.by_owner.remove(&e.handle) {
+            for n in slots.into_values() {
+                self.by_name.remove(&n.id);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn count(&self) -> usize {
+        self.by_name.len()
+    }
+
+    fn lookup(&mut self, epoch: u64, d: &cadcraft_doc::Drawing, name: RecordName) -> Option<(Handle, usize)> {
+        self.expire(epoch);
+        let r = self.by_name.get(&name.id)?;
+        if r.holds(d) {
+            Some((r.owner, r.slot))
+        } else {
+            self.retire(name.id);
+            None
+        }
+    }
+
+    fn name(&mut self, epoch: u64, d: &cadcraft_doc::Drawing, owner: Handle, slot: usize) -> Option<RecordName> {
+        self.expire(epoch);
+        if let Some(n) = self.by_owner.get(&owner).and_then(|slots| slots.get(&slot)).copied() {
+            if self.by_name.get(&n.id).is_some_and(|r| r.holds(d)) {
+                return Some(n);
+            }
+            self.retire(n.id);
+        }
+        let kind = record_kind_at(d, owner, slot)?;
+        if self.by_name.len() >= MAX_RECORD_NAMES {
+            return None;
+        }
+        let name = RecordName::fresh(owner)?;
+        self.by_owner.entry(owner).or_default().insert(slot, name);
+        self.by_name.insert(name.id, Record { owner, slot, kind });
+        Some(name)
+    }
+}
+
+/// The drawing and its name epoch, without holding a borrow of the session.
+fn doc_and_epoch(ctx: &Ctx<'_>) -> Option<(Arc<cadcraft_doc::Drawing>, u64)> {
+    let st = ctx.s.state().ok()?;
+    Some((st.doc.clone(), st.names_epoch))
+}
+
+/// The owner and slot the name `name` stands for now (none when it no longer holds).
+fn record_of(ctx: &mut Ctx<'_>, name: RecordName) -> Option<(Handle, usize)> {
+    let (d, epoch) = doc_and_epoch(ctx)?;
+    ctx.s.record_names()?.lookup(epoch, &d, name)
+}
+
+/// The name of sub-entity record `slot` after `owner`'s own.
+fn name_record(ctx: &mut Ctx<'_>, owner: Handle, slot: usize) -> Option<RecordName> {
+    let (d, epoch) = doc_and_epoch(ctx)?;
+    ctx.s.record_names()?.name(epoch, &d, owner, slot)
+}
+
+/// An entity list: `head` (its name, type and, for an INSERT's record, its owner), then the
+/// groups of its record with the layout name after the AcDbEntity marker, as AutoCAD lists it.
+/// The layout is the one object `at` is in; without a layout of its own (an entity of a block
+/// definition) it has none.
+fn entity_list(d: &cadcraft_doc::Drawing, mut items: Vec<Value>, at: Handle, tags: &[Tag], in_block: bool) -> Value {
+    let layout = match space_of(d, at) {
+        Some(Space::Paper(name)) => name,
+        _ => "Model".into(),
+    };
+    let mut placed_layout = in_block;
+    for v in groups_to_list(tags) {
+        // The layout name follows the AcDbEntity marker, as AutoCAD lists it.
+        let after_marker = !placed_layout && v.car().as_number() == Some(100.0) && matches!(v.cdr(), Value::Str(ref s) if &**s == "AcDbEntity");
+        items.push(v);
+        if after_marker {
+            items.push(Value::cons(Value::Int(410), Value::str(&layout)));
+            placed_layout = true;
+        }
+    }
+    Value::list(items)
+}
+
+/// The list of record `slot` of the reference `owner` named `name`: the DXF writer's record,
+/// its name (`-1`), type (`0`) and reference (`-2`). None when the host has no record mapping.
+fn record_list(d: &cadcraft_doc::Drawing, name: RecordName, owner: Handle, slot: usize) -> Option<(Value, Vec<Tag>)> {
+    let e = d.entity(owner)?;
+    let (kind, mut tags) = (crate::cmd::file::entity_sub_record()?)(d, e, slot)?;
+    convert_angles(&kind, &mut tags, f64::to_radians);
+    let head = vec![
+        Value::cons(Value::Int(-1), Value::Record(name)),
+        Value::cons(Value::Int(0), Value::str(&kind)),
+        Value::cons(Value::Int(-2), Value::Ename(owner)),
+    ];
+    Some((entity_list(d, head, owner, &tags, false), tags))
+}
+
+/// `entget` of an INSERT's ATTRIB/SEQEND (#1660) or Polyline3d's VERTEX/SEQEND, while `name` names one.
+fn record_entget(ctx: &mut Ctx<'_>, name: RecordName) -> Option<Value> {
+    let (owner, slot) = record_of(ctx, name)?;
+    let d = ctx.s.doc().ok()?;
+    let e = d.entity(owner)?;
+    if let cadcraft_doc::EntityKind::Polyline3d(p) = &e.kind {
+        let mut items = vec![Value::cons(Value::Int(-1), Value::Record(name))];
+        if slot == p.points.len() {
+            items.push(Value::cons(Value::Int(0), Value::str("SEQEND")));
+            items.push(Value::cons(Value::Int(-2), Value::Ename(owner)));
+            items.push(Value::cons(Value::Int(8), Value::str(&e.common.layer)));
+            return Some(Value::list(items));
+        }
+        let v = p.points.get(slot)?;
+        items.push(Value::cons(Value::Int(0), Value::str("VERTEX")));
+        items.push(Value::cons(Value::Int(-2), Value::Ename(owner)));
+        items.push(Value::cons(Value::Int(8), Value::str(&e.common.layer)));
+        items.push(Value::list(vec![Value::Int(10), Value::Real(v.x), Value::Real(v.y), Value::Real(v.z)]));
+        items.push(Value::cons(Value::Int(70), Value::Int(32)));
+        return Some(Value::list(items));
+    }
+    record_list(d, name, owner, slot).map(|(list, _)| list)
+}
+
+/// What an ATTRIB's submitted list asks to change: `Some(None)` when it asks for nothing, and
+/// `Some(Some(value))` for its value (group 1). `None` when it asks for any other edit: a group
+/// added, dropped, moved or changed other than the attribute's own value.
+fn value_edit(now: &[Tag], asked: &[Tag]) -> Option<Option<String>> {
+    if now.len() != asked.len() {
+        return None;
+    }
+    let mut value = None;
+    let mut seen = false;
+    for (n, a) in now.iter().zip(asked) {
+        if n.code != a.code {
+            return None;
+        }
+        if n.code == 1 {
+            // A multiline attribute's embedded text has a group 1 of its own, after its marker
+            // (101): only the attribute's value, before it, may differ.
+            match (&n.value, &a.value) {
+                (craft_dxf::Value::Str(old), craft_dxf::Value::Str(new)) if !seen => {
+                    seen = true;
+                    if old != new {
+                        value = Some(new.clone());
+                    }
+                }
+                _ if n == a => {}
+                _ => return None,
+            }
+        } else if n != a {
+            return None;
+        }
+    }
+    Some(value)
+}
+
+/// The submitted list has the items `entget` would return, in order, except at group 1 (the
+/// value): `value_edit` checks which group 1 may differ. Every other group, including the ones
+/// an entity cannot set (`-2`, `5`, `330`, `360`, `410`, `102`), must be the same.
+fn only_value_diff(expected: &Value, asked: &Value) -> bool {
+    let (mut expected, mut asked) = (expected.iter(), asked.iter());
+    loop {
+        match (expected.next(), asked.next()) {
+            (None, None) => return true,
+            (Some(x), Some(y)) => {
+                let code = x.car().as_number();
+                if code != y.car().as_number() {
+                    return false;
+                }
+                if code != Some(1.0) && !equal(&x, &y, 0.0) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+}
+
+/// `entmod` of the INSERT's record `name` stands for (#1660): only an ATTRIB's value may change,
+/// the group 1 value; its tag, place, flags and properties are the reference's. A SEQEND holds
+/// nothing to change, and a name that no longer holds names nothing: both give `nil`, the drawing
+/// as it is.
+fn entmod_record(ctx: &mut Ctx<'_>, list: &Value, name: RecordName) -> Value {
+    let Some((owner, slot)) = record_of(ctx, name) else { return Value::Nil };
+    // An outer list with an atom tail is not the list `entget` returned: iterating it would drop
+    // the tail and accept the malformed list. The group pairs inside are dotted, as DXF has them.
+    if !list.is_list() {
+        return Value::Nil;
+    }
+    let Ok(d) = ctx.s.doc() else { return Value::Nil };
+    if crate::cmd::blocks::refedit::locked(d, owner) {
+        return Value::Nil;
+    }
+    if let Some(cadcraft_doc::EntityKind::Polyline3d(poly)) = d.entity(owner).map(|e| &e.kind) {
+        let is_vertex = list
+            .iter()
+            .find(|v| v.car().as_number() == Some(0.0))
+            .is_some_and(|v| matches!(v.cdr(), Value::Str(ref s) if s.eq_ignore_ascii_case("VERTEX")));
+        if !is_vertex || slot >= poly.points.len() {
+            return Value::Nil;
+        }
+        let pt = match list.iter().find(|v| v.car().as_number() == Some(10.0)) {
+            Some(tag10) => match tag10.cdr().as_point() {
+                Some(pt) if pt.iter().all(|c| c.is_finite()) => pt,
+                _ => return Value::Nil,
+            },
+            None => return list.clone(),
+        };
+        let Ok(d) = ctx.s.doc_mut() else { return Value::Nil };
+        let ok = d
+            .modify_entity(owner, |e| {
+                if let cadcraft_doc::EntityKind::Polyline3d(poly) = &mut e.kind
+                    && let Some(v) = poly.points.get_mut(slot)
+                {
+                    *v = cadcraft_geom::Vec3::new(pt[0], pt[1], pt[2]);
+                }
+            })
+            .is_ok();
+        if ok {
+            ctx.s.touch();
+        }
+        return if ok { list.clone() } else { Value::Nil };
+    }
+    let Ok((kind, asked)) = list_to_groups(list) else { return Value::Nil };
+    if !kind.eq_ignore_ascii_case("ATTRIB") {
+        return Value::Nil;
+    }
+    let Some((expected, now)) = record_list(d, name, owner, slot) else { return Value::Nil };
+    // The type, layout, owner, handle and any other group are not the attribute's to change: a
+    // list that differs from `entget` anywhere but its group 1 value is refused (a SEQEND's
+    // list too), the drawing untouched.
+    if !only_value_diff(&expected, list) {
+        return Value::Nil;
+    }
+    match value_edit(&now, &asked) {
+        None => Value::Nil,
+        Some(None) => list.clone(),
+        Some(Some(value)) => {
+            let ok = ctx.s.doc_mut().is_ok_and(|d| {
+                d.modify_entity(owner, |e| {
+                    if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind
+                        && let Some(a) = i.attribs.get_mut(slot)
+                    {
+                        a.text.value = value.clone();
+                    }
+                })
+                .is_ok()
+            });
+            if ok {
+                ctx.s.touch();
+            }
+            if ok { list.clone() } else { Value::Nil }
+        }
+    }
+}
+
 pub fn entget(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 2)?;
+    // An INSERT's ATTRIB or SEQEND (#1660) is not an entity of the drawing: its name reaches it.
+    if let Value::Record(r) = &a[0] {
+        return Ok(Flow::Value(record_entget(ctx, *r).unwrap_or_default()));
+    }
     let h = ename(&a[0])?;
     // The applications whose xdata to list: names or wildcard patterns ("*": every application).
     const MAX_ENTGET_APPS: usize = 1024;
@@ -464,11 +775,6 @@ pub fn entget(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
         }
         Some(other) => return Err(LispError::bad_arg("listp", other)),
     };
-    if let Some((parent_h, index)) = split_sub_handle(h) {
-        let Ok(d) = ctx.s.doc() else { return Ok(Flow::Value(Value::Nil)) };
-        let Some(parent) = d.entity(parent_h) else { return Ok(Flow::Value(Value::Nil)) };
-        return Ok(Flow::Value(sub_entget(h, parent, index).unwrap_or_default()));
-    }
     let drawn = ctx.s.doc().is_ok_and(|d| d.entity(h).is_some());
     let from_block = if drawn { None } else { block_entity(ctx, h) };
     let Ok(d) = ctx.s.doc() else { return Ok(Flow::Value(Value::Nil)) };
@@ -483,24 +789,8 @@ pub fn entget(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     tags.retain(|t| t.code < 1000);
     let xdata = apps.map(|apps| xdata_to_list(&e.common.xdata, &apps)).filter(|v| !v.is_nil());
     convert_angles(&kind, &mut tags, f64::to_radians);
-    let layout = match space_of(d, h) {
-        Some(Space::Paper(name)) => name,
-        _ => "Model".into(),
-    };
-    let mut items = vec![Value::cons(Value::Int(-1), Value::Ename(h)), Value::cons(Value::Int(0), Value::str(&kind))];
-    let mut placed_layout = in_block;
-    for v in groups_to_list(&tags) {
-        // The layout name follows the AcDbEntity marker, as AutoCAD lists it.
-        let after_marker = !placed_layout && v.car().as_number() == Some(100.0) && matches!(v.cdr(), Value::Str(ref s) if &**s == "AcDbEntity");
-        items.push(v);
-        if after_marker {
-            items.push(Value::cons(Value::Int(410), Value::str(&layout)));
-            placed_layout = true;
-        }
-    }
-    if matches!(&e.kind, cadcraft_doc::EntityKind::Insert(ins) if !ins.attribs.is_empty()) && !tags.iter().any(|t| t.code == 66) {
-        items.push(Value::cons(Value::Int(66), Value::Int(1)));
-    }
+    let head = vec![Value::cons(Value::Int(-1), Value::Ename(h)), Value::cons(Value::Int(0), Value::str(&kind))];
+    let mut items = entity_list(d, head, h, &tags, in_block).to_vec();
     if let Some(x) = xdata {
         items.push(Value::cons(Value::Int(-3), x));
     }
@@ -823,57 +1113,14 @@ fn end_block(ctx: &mut Ctx<'_>) -> Value {
 pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 1)?;
     let list = &a[0];
-    let Some(Value::Ename(h)) = list.iter().find(|v| v.car().as_number() == Some(-1.0)).map(|v| v.cdr()) else {
+    let name = list.iter().find(|v| v.car().as_number() == Some(-1.0)).map(|v| v.cdr());
+    // An INSERT's record takes a value edit only (#1660); Polyline3d VERTEX updates group 10.
+    if let Some(Value::Record(r)) = name {
+        return Ok(Flow::Value(entmod_record(ctx, list, r)));
+    }
+    let Some(Value::Ename(h)) = name else {
         return Err(LispError::bad_arg("lentityp", &Value::Nil));
     };
-    if let Some((parent_h, index)) = split_sub_handle(h) {
-        if index == SUB_SEQEND {
-            return Ok(Flow::Value(Value::Nil));
-        }
-        let valid_target = ctx.s.doc().ok().and_then(|d| d.entity(parent_h)).is_some_and(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Insert(ins) => index < ins.attribs.len(),
-            cadcraft_doc::EntityKind::Polyline3d(poly) => index < poly.points.len(),
-            _ => false,
-        });
-        if !valid_target {
-            return Ok(Flow::Value(Value::Nil));
-        }
-        let new_val = list.iter().find(|v| v.car().as_number() == Some(1.0)).and_then(|v| match v.cdr() {
-            Value::Str(s) => Some(s.to_string()),
-            _ => None,
-        });
-        let new_pt = list.iter().find(|v| v.car().as_number() == Some(10.0)).and_then(|v| v.cdr().as_point());
-        if new_pt.is_some_and(|p| !p.iter().all(|c| c.is_finite())) {
-            return Ok(Flow::Value(Value::Nil));
-        }
-        let Ok(d) = ctx.s.doc_mut() else { return Ok(Flow::Value(Value::Nil)) };
-        let ok = d
-            .modify_entity(parent_h, |e| match &mut e.kind {
-                cadcraft_doc::EntityKind::Insert(ins) => {
-                    if let Some(att) = ins.attribs.get_mut(index) {
-                        if let Some(val) = new_val {
-                            att.text.value = val;
-                        }
-                        if let Some(p) = new_pt {
-                            att.text.insert = cadcraft_geom::Vec3::new(p[0], p[1], p[2]);
-                        }
-                    }
-                }
-                cadcraft_doc::EntityKind::Polyline3d(poly) => {
-                    if let Some(v) = poly.points.get_mut(index)
-                        && let Some(p) = new_pt
-                    {
-                        *v = cadcraft_geom::Vec3::new(p[0], p[1], p[2]);
-                    }
-                }
-                _ => {}
-            })
-            .is_ok();
-        if ok {
-            ctx.s.touch();
-        }
-        return Ok(Flow::Value(if ok { list.clone() } else { Value::Nil }));
-    }
     let Some(old) = ctx.s.doc().ok().and_then(|d| d.entity(h)).cloned() else { return Ok(Flow::Value(Value::Nil)) };
     let (kind_name, mut common, mut kind, xdata) = match entity_from_list(ctx, list) {
         Ok(x) => x,
@@ -915,9 +1162,15 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     Ok(Flow::Value(if ok { list.clone() } else { Value::Nil }))
 }
 
-/// `(entupd ename)`: redraw an entity (the canvas redraws on its own).
+/// `(entupd ename)`: redraw an entity (the canvas redraws on its own). For an INSERT's record
+/// (#1660) its reference: the record's name while it holds.
 pub fn entupd(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 1)?;
+    if let Value::Record(r) = &a[0] {
+        let holds = record_of(ctx, *r).is_some();
+        ctx.s.touch();
+        return Ok(Flow::Value(if holds { a[0].clone() } else { Value::Nil }));
+    }
     let h = ename(&a[0])?;
     ctx.s.touch();
     Ok(Flow::Value(if ctx.s.doc().is_ok_and(|d| d.entity(h).is_some()) { Value::Ename(h) } else { Value::Nil }))
@@ -926,10 +1179,18 @@ pub fn entupd(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 /// `(entdel ename)`: delete an entity, or bring back one this routine's drawing deleted.
 pub fn entdel(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 1)?;
+    // An INSERT's ATTRIB or SEQEND is the reference's: it is not deleted on its own (#1660).
+    if matches!(a[0], Value::Record(_)) {
+        return Ok(Flow::Value(Value::Nil));
+    }
     let h = ename(&a[0])?;
     let Ok(d) = ctx.s.doc_mut() else { return Ok(Flow::Value(Value::Nil)) };
     if let Some(space) = d.space_of(h) {
         if let Some(e) = d.remove_entity(h) {
+            // The names of its records went with it: `entdel` bringing it back brings none back.
+            if let Some(names) = ctx.s.record_names() {
+                names.erased(&e);
+            }
             ctx.env.deleted.insert(h, (space, e));
             ctx.s.touch();
             return Ok(Flow::Value(Value::Ename(h)));
@@ -1025,44 +1286,54 @@ pub fn entlast(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 
 pub fn entnext(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 0, 1)?;
-    if let Some(v) = a.first().filter(|v| !v.is_nil()) {
-        let h = ename(v)?;
-        if let Some((parent_h, index)) = split_sub_handle(h) {
-            if index == SUB_SEQEND {
-                let order = handles_in_order(ctx);
-                let i = order.partition_point(|x| *x <= parent_h);
-                return Ok(Flow::Value(order.get(i).copied().map(Value::Ename).unwrap_or_default()));
+    let after = match a.first() {
+        None | Some(Value::Nil) => None,
+        // From a sub-entity record (INSERT ATTRIB/SEQEND #1660 or Polyline3d VERTEX/SEQEND): the
+        // next record of its run, and after its SEQEND the next main entity after its owner.
+        Some(Value::Record(r)) => {
+            let Some((owner, slot)) = record_of(ctx, *r) else { return Ok(Flow::Value(Value::Nil)) };
+            let count = ctx.s.doc().ok().and_then(|d| sub_record_count(d, owner)).unwrap_or(0);
+            if slot < count {
+                return Ok(Flow::Value(name_record(ctx, owner, slot.saturating_add(1)).map(Value::Record).unwrap_or_default()));
             }
-            let count = ctx.s.doc().ok().and_then(|d| d.entity(parent_h)).map(|e| sub_entity_count(e)).unwrap_or(0);
-            let next_idx = if index + 1 < count { index + 1 } else { SUB_SEQEND };
-            return Ok(Flow::Value(Value::Ename(make_sub_handle(parent_h, next_idx))));
+            Some(owner)
         }
-        // From an entity of a block definition: the next one in that block, nil after the last (#1700).
-        if ctx.s.doc().is_ok_and(|d| d.entity(h).is_none())
-            && let Some((_, next)) = block_slots(ctx).get(&h)
-        {
-            return Ok(Flow::Value(next.map(Value::Ename).unwrap_or_default()));
+        Some(v) => {
+            let h = ename(v)?;
+            // From an entity of a block definition: the next one in that block, nil after the last (#1700).
+            if ctx.s.doc().is_ok_and(|d| d.entity(h).is_none())
+                && let Some((_, next)) = block_slots(ctx).get(&h)
+            {
+                return Ok(Flow::Value(next.map(Value::Ename).unwrap_or_default()));
+            }
+            // An INSERT with attributes or Polyline3d with vertices is followed by its sub-records
+            // and SEQEND, or nil when no name is left to give.
+            if ctx.s.doc().is_ok_and(|d| sub_record_count(d, h).is_some()) {
+                return Ok(Flow::Value(name_record(ctx, h, 0).map(Value::Record).unwrap_or_default()));
+            }
+            Some(h)
         }
-        let count = ctx.s.doc().ok().and_then(|d| d.entity(h)).map(|e| sub_entity_count(e)).unwrap_or(0);
-        if count > 0 {
-            return Ok(Flow::Value(Value::Ename(make_sub_handle(h, 0))));
-        }
-        let order = handles_in_order(ctx);
-        let i = order.partition_point(|x| *x <= h);
-        return Ok(Flow::Value(order.get(i).copied().map(Value::Ename).unwrap_or_default()));
-    }
+    };
     let order = handles_in_order(ctx);
-    Ok(Flow::Value(order.first().copied().map(Value::Ename).unwrap_or_default()))
+    let next = match after {
+        Some(h) => order.get(order.partition_point(|x| *x <= h)).copied(),
+        None => order.first().copied(),
+    };
+    Ok(Flow::Value(next.map(Value::Ename).unwrap_or_default()))
 }
 
 pub fn textbox(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 1)?;
     let list = &a[0];
+    if !list.is_list() {
+        return Err(LispError::bad_arg("listp", list));
+    }
     let text = list.iter().find(|v| v.car().as_number() == Some(1.0)).map(|v| to_text(&v.cdr(), false)).unwrap_or_default();
-    let default_h = ctx.s.doc().ok().map(|d| d.header.f64("TEXTSIZE", 0.2)).unwrap_or(0.2);
-    let h = list.iter().find(|v| v.car().as_number() == Some(40.0)).and_then(|v| v.cdr().as_number()).unwrap_or(default_h).max(1e-6);
-    let wf = list.iter().find(|v| v.car().as_number() == Some(41.0)).and_then(|v| v.cdr().as_number()).unwrap_or(1.0);
+    let default_h = ctx.s.doc().ok().map(|d| d.header.f64("TEXTSIZE", 0.2)).filter(|x| x.is_finite()).unwrap_or(0.2);
+    let h = list.iter().find(|v| v.car().as_number() == Some(40.0)).and_then(|v| v.cdr().as_number()).filter(|x| x.is_finite()).unwrap_or(default_h).max(1e-6);
+    let wf = list.iter().find(|v| v.car().as_number() == Some(41.0)).and_then(|v| v.cdr().as_number()).filter(|x| x.is_finite()).unwrap_or(1.0).max(0.0);
     let w = (text.chars().count() as f64) * h * 0.85 * wf;
+    let w = if w.is_finite() { w } else { 0.0 };
     Ok(Flow::Value(Value::list(vec![Value::point(&[0.0, 0.0, 0.0]), Value::point(&[w, h, 0.0])])))
 }
 
@@ -1280,22 +1551,29 @@ fn matches_filter(d: &cadcraft_doc::Drawing, e: &Entity, f: &Filter) -> bool {
         Some(Space::Paper(name)) => name,
         _ => "Model".into(),
     };
+    let has_attribs = matches!(&e.kind, cadcraft_doc::EntityKind::Insert(ins) if !ins.attribs.is_empty());
     let groups = || match crate::cmd::file::entity_codec() {
         Some(c) => {
             let (kind, mut tags) = (c.groups)(d, e);
             convert_angles(&kind, &mut tags, f64::to_radians);
             let mut l = vec![Value::cons(Value::Int(0), Value::str(&kind)), Value::cons(Value::Int(410), Value::str(&layout))];
-            if matches!(&e.kind, cadcraft_doc::EntityKind::Insert(ins) if !ins.attribs.is_empty()) {
+            if has_attribs && !tags.iter().any(|t| t.code == 66) {
                 l.push(Value::cons(Value::Int(66), Value::Int(1)));
             }
             l.extend(groups_to_list(&tags));
             l
         }
-        None => vec![
-            Value::cons(Value::Int(0), Value::str(e.kind.dxf_name())),
-            Value::cons(Value::Int(8), Value::str(&e.common.layer)),
-            Value::cons(Value::Int(410), Value::str(&layout)),
-        ],
+        None => {
+            let mut l = vec![
+                Value::cons(Value::Int(0), Value::str(e.kind.dxf_name())),
+                Value::cons(Value::Int(8), Value::str(&e.common.layer)),
+                Value::cons(Value::Int(410), Value::str(&layout)),
+            ];
+            if has_attribs {
+                l.push(Value::cons(Value::Int(66), Value::Int(1)));
+            }
+            l
+        }
     };
     let groups = groups();
     eval_filter(&groups, f)
@@ -1362,6 +1640,13 @@ fn compare(h: f64, w: f64, op: &str) -> bool {
 
 pub fn ssadd(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 0, 2)?;
+    // A selection set holds objects of the drawing; an INSERT's record (#1660) is not one.
+    if matches!(a.first(), Some(Value::Record(_))) {
+        if let Some(ss) = a.get(1) {
+            pickset(ss)?;
+        }
+        return Ok(Flow::Value(Value::Nil));
+    }
     match (a.first(), a.get(1)) {
         (None, _) => Ok(Flow::Value(new_pickset(ctx, Vec::new()))),
         (Some(e), None) => {
@@ -1383,6 +1668,11 @@ pub fn ssadd(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 
 pub fn ssdel(_ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 2, 2)?;
+    // Never in a selection set (#1660).
+    if matches!(a[0], Value::Record(_)) {
+        pickset(&a[1])?;
+        return Ok(Flow::Value(Value::Nil));
+    }
     let h = ename(&a[0])?;
     let p = pickset(&a[1])?;
     let removed = p.items.lock().map(|mut v| {
@@ -1410,6 +1700,11 @@ pub fn ssname(_ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 
 pub fn ssmemb(_ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 2, 2)?;
+    // Never in a selection set (#1660).
+    if matches!(a[0], Value::Record(_)) {
+        pickset(&a[1])?;
+        return Ok(Flow::Value(Value::Nil));
+    }
     let h = ename(&a[0])?;
     Ok(Flow::Value(if items(&pickset(&a[1])?).contains(&h) { Value::Ename(h) } else { Value::Nil }))
 }
