@@ -260,6 +260,7 @@ pub const NO_FILES: &[&str] = &[
     "gradient",
     "boundary",
     "region",
+    "hatch.capture",
     "hatchedit",
     "hatchgenerateboundary",
     "hatchpick",
