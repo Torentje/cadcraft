@@ -261,6 +261,7 @@ static BUILTINS: &[Builtin] = &[
     ctx!("TEXTBOX", drawing::textbox),
     ctx!("LAYOUTLIST", drawing::layoutlist),
     ctx!("REGAPP", drawing::regapp),
+    ctx!("TEXTBOX", drawing::textbox),
     ctx!("SSGET", drawing::ssget),
     ctx!("SSADD", drawing::ssadd),
     ctx!("SSDEL", drawing::ssdel),

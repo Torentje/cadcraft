@@ -115,6 +115,7 @@ pub(crate) fn top_ctx<'a>(d: &'a Drawing, xf: Mat3, top: Handle, frozen: &'a [St
         vp_xf: xf,
         vp_xf_inv: xf.inverse().unwrap_or(Mat3::IDENTITY),
         block: None,
+        dim_block: false,
     }
 }
 
