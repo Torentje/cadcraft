@@ -153,7 +153,7 @@ pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
             let s = &app.session.settings;
             let osmode = app.session.snap_override().unwrap_or(s.osmode) | if s.osnaphatch { snap::mode::HATCH } else { 0 };
             if let Ok(st) = app.session.state()
-                && let Some(hit) = snap::osnap_in_orbit(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred)
+                && let Some(hit) = snap::osnap_in_orbit_with_frozen(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred, st.viewport_frozen())
                     .filter(|h| orbit.project(h.point.to3(0.0)).dist(raw) <= ap + 1e-6)
             {
                 let pt = hit.point;
@@ -163,9 +163,6 @@ pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
                 app.session.cursor_deferred = hit.deferred;
                 return pt;
             }
-        }
-        if app.session.running.as_ref().is_some_and(|r| r.id == "stretch") {
-            return raw;
         }
         return raw;
     }
@@ -225,12 +222,14 @@ pub(super) fn override_cursor(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
     let s = &app.session.settings;
     let osmode = over.unwrap_or(s.osmode) | if s.osnaphatch { snap::mode::HATCH } else { 0 };
     let Ok(st) = app.session.state() else { return };
+    let space = st.edit_space();
+    let frozen = st.viewport_frozen();
     let hit = match cycle {
         Some(i) => {
-            let cands = cadcraft_engine::pointmod::snap_candidates_in_orbit(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred);
+            let cands = cadcraft_engine::pointmod::snap_candidates_in_orbit_with_frozen(&st.doc, &space, orbit, raw, ap, osmode, base, deferred, frozen);
             cands.get(i % cands.len().max(1)).copied()
         }
-        None => snap::osnap_in_orbit(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred),
+        None => snap::osnap_in_orbit_with_frozen(&st.doc, &space, orbit, raw, ap, osmode, base, deferred, frozen),
     }
     .filter(|h| !orbit.is_edge_on() || orbit.project(h.point.to3(0.0)).dist(raw) <= ap + 1e-6);
     let p = match (hit, app.canvas.snap, work_raw) {

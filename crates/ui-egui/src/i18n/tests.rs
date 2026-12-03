@@ -289,12 +289,41 @@ fn assert_primary_locale_aliases() {
 }
 
 fn assert_portuguese_and_spanish_aliases() {
-    for tag in ["pt", "pt-BR", "pt_BR.UTF-8", "PT-br"] {
+    // Plain `pt` and tags with no region (including private-use/extension subtags like `pt-x-pt`)
+    // keep the existing `pt-BR` fallback per RFC 5646 §2.1.
+    for tag in [
+        "pt",
+        "pt-BR",
+        "pt_BR.UTF-8",
+        "PT-br",
+        "pt-x-pt",
+        "pt-Latn-x-pt",
+        "pt-u-ca-pt",
+        "pt-t-pt",
+        "pt-BR-x-pt",
+        "pt-ao1990-pt",
+        "pt-419",
+        "pt--PT",
+        "pt@PT",
+        "pt-1996-PT",
+        "pt-é-PT",
+        "pt-Latn-abc-PT",
+    ] {
         assert_eq!(locale_language(tag), Some("pt-BR"), "{tag}");
     }
-    for tag in ["pt-PT", "pt_PT.UTF-8", "PT-pt"] {
+    for tag in ["pt-PT", "pt_PT.UTF-8", "PT-pt", "pt-Latn-PT", "pt-abc-PT", "pt-PT-x-br", "pt-PT-u-ca-gregory"] {
         assert_eq!(locale_language(tag), Some("pt-PT"), "{tag}");
     }
+    assert_eq!(Preference::Auto.resolve(&["pt-x-pt".into()]), "pt-BR");
+    // Both `pt-PT` and `nl` catalogs are embedded in this build, so Auto selects them directly.
+    assert_eq!(Preference::Auto.resolve(&["pt-PT".into()]), "pt-PT");
+    assert_eq!(Preference::Auto.resolve(&["pt-Latn-PT".into()]), "pt-PT");
+    assert_eq!(Preference::Auto.resolve(&["pt-PT".into(), "de-DE".into()]), "pt-PT");
+    assert_eq!(Preference::Auto.resolve(&["nl-NL".into(), "de-DE".into()]), "nl");
+    assert_eq!(Preference::Auto.resolve(&["nl-BE".into(), "fr-FR".into()]), "nl");
+    assert_eq!(Preference::Auto.resolve(&["nl-NL".into()]), "nl");
+    assert_eq!(tr("nl", "Open"), "Openen");
+
     for tag in ["es", "es-ES", "es_MX.UTF-8", "ES-ar"] {
         assert_eq!(locale_language(tag), Some("es"), "{tag}");
     }
@@ -313,6 +342,7 @@ fn assert_additional_locale_aliases() {
         ("el", &["el", "el-GR", "el_GR.UTF-8", "EL-cy"]),
         ("ka", &["ka", "ka-GE", "ka_GE.UTF-8", "KA-ge", " ka-GE "]),
         ("ta", &["ta", "ta-IN", "ta_IN.UTF-8", "TA-in", " ta-LK ", "ta-SG", "ta_MY.UTF-8"]),
+        ("nl", &["nl", "nl-NL", "nl_NL.UTF-8", "NL-nl", " nl-BE ", "nl_BE.UTF-8"]),
         ("zh", &["zh", "zh-CN"]),
     ] {
         for tag in tags {
@@ -358,7 +388,7 @@ fn assert_preference_resolution(preference: Preference) {
     assert_eq!(Preference::parse(preference.code()), Some(preference));
     // A chosen language wins over the system's; Auto takes the first system language there is.
     assert_eq!(preference.resolve(&["uk-UA".into()]), preference.code());
-    if preference != Preference::English {
+    if preference != Preference::English && LANGUAGES.iter().any(|l| l.code == preference.code() && !l.source.is_empty()) {
         assert_eq!(Preference::Auto.resolve(&["fi-FI".into(), preference.code().into(), "en-US".into()]), preference.code());
     }
 }
@@ -855,4 +885,19 @@ fn arabic_tells_stretch_trim_and_point_from_their_neighbours() {
     ] {
         assert!(tr("ar", prompt).contains(verb), "{prompt}");
     }
+}
+
+#[test]
+fn dutch_and_european_portuguese_registration_and_plurals() {
+    assert_eq!(Preference::parse("nl"), Some(Preference::Dutch));
+    assert_eq!(Preference::parse("pt-PT"), Some(Preference::Portuguese));
+    assert_eq!(Preference::Dutch.native_name(), "Nederlands");
+    assert_eq!(Preference::Portuguese.native_name(), "Português (Portugal)");
+    // Verify LANGUAGES plural wiring: nl and pt-PT treat 0 as plural (1), while pt-BR treats 0 as singular (0).
+    let nl = LANGUAGES.iter().find(|l| l.code == "nl").expect("nl registered");
+    let pt_pt = LANGUAGES.iter().find(|l| l.code == "pt-PT").expect("pt-PT registered");
+    let pt_br = LANGUAGES.iter().find(|l| l.code == "pt-BR").expect("pt-BR registered");
+    assert_eq!(((nl.plural)(0), (nl.plural)(1), (nl.plural)(2)), (1, 0, 1));
+    assert_eq!(((pt_pt.plural)(0), (pt_pt.plural)(1), (pt_pt.plural)(2)), (1, 0, 1));
+    assert_eq!(((pt_br.plural)(0), (pt_br.plural)(1), (pt_br.plural)(2)), (0, 0, 1));
 }

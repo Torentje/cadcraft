@@ -235,7 +235,7 @@ impl Preference {
             Self::Vietnamese => "vi",
             Self::Dutch => "nl",
             Self::Tamil => "ta",
-            Self::Auto => locales.iter().find_map(|s| locale_language(s)).unwrap_or("en"),
+            Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available)).unwrap_or("en"),
         }
     }
 }
@@ -329,21 +329,60 @@ pub static LANGUAGES: [Language; 23] = [
     },
 ];
 
-/// BCP 47 and POSIX locale tags, including `uk-UA`, `uk_UA.UTF-8`, `pt_BR.UTF-8` and `pt-PT`.
-/// Region-qualified catalogs (`pt-PT`, `pt-BR`) match when the tag supplies that region; otherwise
-/// a catalog is chosen by the tag's primary language.
+/// BCP 47 and POSIX locale tags, including `uk-UA`, `uk_UA.UTF-8`, `pt_BR.UTF-8`, `pt-PT`
+/// and `pt-Latn-PT`. An exact `<language>-<region>` catalog (e.g. `pt-PT`) wins over the
+/// primary-language fallback (`pt-BR`). Region matching is restricted to the language portion
+/// before any BCP 47 extension or private-use singleton (`x`, `u`, `t`, …) per RFC 5646 §2.1.
 pub fn locale_language(tag: &str) -> Option<&'static str> {
-    let mut parts = tag.trim().split(['-', '_', '.', '@']);
+    resolve_locale(tag, |_| true)
+}
+
+/// Whether `Auto` may select `language`: English itself, or a registered language whose catalog
+/// is loaded in this build. Locales registered ahead of `craft-i18n` cutover (`source: ""`) stay
+/// selectable explicitly while `Auto` keeps existing translated fallbacks (e.g. `nl-NL, de-DE` →
+/// `de`, `pt-PT` → `pt-BR`).
+fn language_is_available(language: &Language) -> bool {
+    language.code == "en" || !language.source.is_empty()
+}
+
+fn resolve_locale(tag: &str, eligible: impl Fn(&Language) -> bool) -> Option<&'static str> {
+    let base = tag.trim().split(['.', '@']).next()?;
+    let mut parts = base.split(['-', '_']);
     let primary = parts.next()?;
-    for subtag in parts {
-        if let Some(l) = LANGUAGES.iter().find(|l| {
-            let mut lp = l.code.split('-');
-            lp.next().is_some_and(|p| p.eq_ignore_ascii_case(primary)) && lp.next().is_some_and(|r| r.eq_ignore_ascii_case(subtag))
-        }) {
-            return Some(l.code);
-        }
+    if let Some(reg) = bcp47_region(parts)
+        && let Some(exact) = LANGUAGES
+            .iter()
+            .filter(|l| eligible(l))
+            .find(|l| l.code.split_once('-').is_some_and(|(p, r)| p.eq_ignore_ascii_case(primary) && r.eq_ignore_ascii_case(reg)))
+    {
+        return Some(exact.code);
     }
-    LANGUAGES.iter().find(|l| l.code.split('-').next().is_some_and(|p| p.eq_ignore_ascii_case(primary))).map(|l| l.code)
+    LANGUAGES.iter().filter(|l| eligible(l)).find(|l| l.code.split('-').next().is_some_and(|p| p.eq_ignore_ascii_case(primary))).map(|l| l.code)
+}
+
+/// Extract the BCP 47 region subtag (2 ASCII letters or 3 ASCII digits) from subtags following the
+/// primary language, skipping optional extlang (3 ASCII letters, up to 3) and script (4 ASCII
+/// letters) subtags, and stopping before variants or extension/private-use singletons (`len == 1`).
+fn bcp47_region<'a>(subtags: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let mut extlangs = 0usize;
+    let mut saw_script = false;
+    for subtag in subtags {
+        if subtag.len() == 1 {
+            return None;
+        }
+        if !saw_script && extlangs < 3 && subtag.len() == 3 && subtag.bytes().all(|b| b.is_ascii_alphabetic()) {
+            extlangs += 1;
+            continue;
+        }
+        if !saw_script && subtag.len() == 4 && subtag.bytes().all(|b| b.is_ascii_alphabetic()) {
+            saw_script = true;
+            continue;
+        }
+        let is_region = (subtag.len() == 2 && subtag.bytes().all(|b| b.is_ascii_alphabetic()))
+            || (subtag.len() == 3 && subtag.bytes().all(|b| b.is_ascii_digit()));
+        return is_region.then_some(subtag);
+    }
+    None
 }
 
 thread_local! {

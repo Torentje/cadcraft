@@ -26,6 +26,7 @@ pub(super) fn run_3dpoly(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[derive(Default)]
 pub(super) struct Poly3dM {
+    /// The vertices: a typed point keeps its Z ([`Session::point_z`]), a picked one is at z = 0.
     pts: Vec<Vec3>,
     handle: Option<Handle>,
 }
@@ -61,10 +62,9 @@ impl Interactive for Poly3dM {
     fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
         match i {
             Input::Point(p) => {
-                let z = s.pending_point_z.take().unwrap_or_else(|| self.pts.last().map_or(0.0, |l| l.z));
-                let p3 = p.to3(z);
-                if self.pts.last().is_none_or(|l| !l.xy().near(p, 1e-12) || (l.z - z).abs() > 1e-12) && self.pts.len() < MAX_GEN {
-                    self.pts.push(p3);
+                let p = p.to3(s.point_z());
+                if self.pts.last().is_none_or(|l| (*l - p).len() > 1e-12) && self.pts.len() < MAX_GEN {
+                    self.pts.push(p);
                     self.sync(s, false)?;
                 }
                 Ok(Step::Continue)

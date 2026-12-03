@@ -128,11 +128,12 @@ pub fn command(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
                     if !p.iter().all(|c| c.is_finite()) {
                         return Err(LispError::bad_arg("finite point", arg));
                     }
-                    ctx.s.pending_point_z = Some(p[2]);
                     // A routine's points are in the current UCS, as typed ones are.
-                    let w = ctx.s.input_ucs().to_wcs(Vec2::new(p[0], p[1]));
+                    let frame = ctx.s.input_ucs();
+                    let w = frame.to_wcs(Vec2::new(p[0], p[1]));
+                    ctx.s.point_z = frame.to_wcs3(cadcraft_geom::Vec3::new(p[0], p[1], p[2])).z;
                     feed(ctx.s, Input::Point(w));
-                    ctx.s.pending_point_z = None;
+                    ctx.s.point_z = 0.0;
                 } else if let Value::Ename(h) = arg.car() {
                     // An `entsel` result: (ename point).
                     // The pick point is what `entsel` gave: a UCS point, like the ones above.
