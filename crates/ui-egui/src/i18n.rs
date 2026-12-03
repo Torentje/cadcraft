@@ -59,9 +59,11 @@ pub enum Preference {
     Dutch,
     #[serde(rename = "ta")]
     Tamil,
+    #[serde(rename = "af")]
+    Afrikaans,
 }
 impl Preference {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Auto,
         Self::English,
         Self::Greek,
@@ -86,6 +88,7 @@ impl Preference {
         Self::Vietnamese,
         Self::Dutch,
         Self::Tamil,
+        Self::Afrikaans,
     ];
 
     /// Every preference in the order the Interface Language dialog lists them: Auto, then English
@@ -140,6 +143,7 @@ impl Preference {
             Self::Vietnamese => "vi",
             Self::Dutch => "nl",
             Self::Tamil => "ta",
+            Self::Afrikaans => "af",
         }
     }
 
@@ -198,6 +202,7 @@ impl Preference {
                     "Tamil"
                 }
             }
+            Self::Afrikaans => "Afrikaans",
         }
     }
 
@@ -235,6 +240,7 @@ impl Preference {
             Self::Vietnamese => "vi",
             Self::Dutch => "nl",
             Self::Tamil => "ta",
+            Self::Afrikaans => "af",
             Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available)).unwrap_or("en"),
         }
     }
@@ -251,7 +257,7 @@ pub struct Language {
     catalog: OnceLock<Catalog<'static>>,
 }
 
-pub static LANGUAGES: [Language; 23] = [
+pub static LANGUAGES: [Language; 24] = [
     Language { code: "en", name: "English", source: "", plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
     Language { code: "pl", name: "Polski", source: include_str!("i18n/pl.tsv"), plural: plural_pl, plural_forms: 3, catalog: OnceLock::new() },
     // Greek: one for exactly 1; other for zero and all other integer counts.
@@ -327,6 +333,8 @@ pub static LANGUAGES: [Language; 23] = [
     Language {
         code: "ta", name: "தமிழ்", source: include_str!("i18n/ta.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new()
     },
+    // Afrikaans integer plurals follow the English rule: one (1), other.
+    Language { code: "af", name: "Afrikaans", source: include_str!("i18n/af.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
 ];
 
 /// BCP 47 and POSIX locale tags, including `uk-UA`, `uk_UA.UTF-8`, `pt_BR.UTF-8`, `pt-PT`

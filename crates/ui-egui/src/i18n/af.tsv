@@ -1,0 +1,2752 @@
+# Afrikaans (af) interface catalog for CADCraft (local build).
+# Clean room: translated from plain English meaning.
+
+	  Cancel  	  Kanselleer  
+	  OK  	  OK  
+	 or [	 of [
+	% of all commits	% van alle vasleggings
+	(Custom)	(Pasgemaak)
+	(none)	(geen)
+	(select)	(kies)
+	* Wildcard Match	* Jokerteken-passing
+	*VARIES*	*WISSEL*
+	+  |  Top  |  2D Wireframe	+  |  Bo  |  2D-draadraam
+	+  |  {view} ({yaw}°, {pitch}°)  |  3D Orbit Wireframe	+  |  {view} ({yaw}°, {pitch}°)  |  3D-wentel-draadraam
+	+ Add AppID	+ Voeg AppID by
+	+ Add Property	+ Voeg eienskap by
+	+ Create CAD_XDATA Application	+ Skep CAD_XDATA-toepassing
+	+Bin	+Bin
+	+LOC	+LOC
+	.NET Plugin Bridge	.NET-inpropbrug
+	.NET command started	.NET-opdrag het begin
+	0. Empty file (New)	0. Leë lêer (Nuut)
+	1 Viewport	1 aansigpoort
+	1 file	1 lêer
+	1. AutoLISP: Basic Math & Commands	1. AutoLISP: Basiese wiskunde en opdragte
+	16 bit	16-bis
+	2 Points	2 punte
+	2 Viewports	2 aansigpoorte
+	2. AutoLISP: Survey Marker (c:meetpunt)	2. AutoLISP: Opmetingsmerk (c:meetpunt)
+	24 bit	24-bis
+	24 bits/pixel	24 bisse/piksel
+	2D Solid	2D-solied
+	3 Points	3 punte
+	3 Viewports	3 aansigpoorte
+	3. VB.NET Plugin (.vb -> .dll)	3. VB.NET-inprop (.vb -> .dll)
+	32 bit	32-bis
+	32 bits/pixel	32 bisse/piksel
+	3D Face	3D-vlak
+	3D Mouse	3D-muis
+	3D Mouse Navigation	3D-muisnavigasie
+	3D Mouse...	3D-muis...
+	3D Operations	3D-bewerkings
+	3D Orbit	3D-wentel
+	3D Polyline	3D-polilyn
+	3D Views	3D-aansigte
+	3D mouse busy, possibly 3DxWare or missing device permissions	3D-muis is besig, moontlik 3DxWare of ontbrekende toesteltoestemmings
+	3D mouse connected	3D-muis gekoppel
+	3D mouse disconnected	3D-muis ontkoppel
+	3D mouse input could not be started	3D-muisinvoer kon nie begin word nie
+	3D mouse input is unavailable on this platform	3D-muisinvoer is nie op hierdie platform beskikbaar nie
+	4 Viewports	4 aansigpoorte
+	4. C# Plugin (.cs -> .dll)	4. C#-inprop (.cs -> .dll)
+	8 bit	8-bis
+	< Less than	< Kleiner as
+	<> Not Equal	<> Nie gelyk nie
+	= Equals	= Gelyk aan
+	> Greater than	> Groter as
+	A built-in table: editing it keeps an edited copy in the drawing.	'n Ingeboude tabel: wysiging daarvan behou 'n gewysigde kopie in die tekening.
+	A drawing opened from a file keeps that file's format.	'n Tekening wat uit 'n lêer oopgemaak is, behou daardie lêer se formaat.
+	A file path is required.	'n Lêerpad word vereis.
+	A shortcut you give wins over CADCraft's own. Changes apply at once and are kept for next time.	'n Kortpad wat jy kies, geniet voorkeur bo CADCraft se eie. Wysigings word dadelik toegepas en vir volgende keer behou.
+	A variable name starts with a letter and has only letters, digits and _	'n Veranderlikenaam begin met 'n letter en bevat slegs letters, syfers en _
+	About	Oor
+	About CADCraft	Oor CADCraft
+	Absolute	Absoluut
+	Absolute Colorimetric	Absoluut kolorimetries
+	Accented Edges	Geaksentueerde rande
+	Accessibility	Toeganklikheid
+	Accurate	Akkuraat
+	Actions	Aksies
+	Activate Panel	Aktiveer paneel
+	Active	Aktief
+	Actual Size	Werklike grootte
+	Adaptive	Aanpasbaar
+	Add	Voeg by
+	Add Current Scale	Voeg huidige skaal by
+	Add Guide	Voeg hulplyn by
+	Add Leader	Voeg verwysingslyn by
+	Add Row:	Voeg ry by:
+	Add Vertex	Voeg hoekpunt by
+	Add a comment	Voeg 'n opmerking by
+	Add a drawing file as a block library	Voeg 'n tekeningleêr as 'n blokbiblioteek by
+	Add a folder of drawings or a drawing file to use its blocks.	Voeg 'n gids met tekeninge of 'n tekeningleêr by om sy blokke te gebruik.
+	Add to Dictionary	Voeg by woordeboek
+	Add to Swatches	Voeg by kleurmonsters
+	Add to Working Set	Voeg by werkstel
+	Add to favorites	Voeg by gunstelinge
+	Add/Delete Scales...	Voeg skale by/skrap...
+	Add: Pick points	Voeg by: Kies punte
+	Add: Select objects	Voeg by: Kies objekte
+	Added to Startup Suite (Auto-Load at startup & per drawing)	By Opstartstel gevoeg (Outo-laai by opstart en per tekening)
+	Additional angles	Bykomende hoeke
+	Add…	Voeg by…
+	Adjust	Verstel
+	Adjust Image...	Pas beeld aan...
+	Adjust...	Pas aan...
+	Adjustments	Verstellings
+	Advanced	Gevorderd
+	Alias	Alias
+	Alias file: {file}	Aliaslêer: {file}
+	Alias files (PGP)	Aliaslêers (PGP)
+	Align	Belyn
+	Align Left	Belyn links
+	Align Multileaders	Belyn multiverwysingslyne
+	Align Right	Belyn regs
+	Align Text	Belyn teks
+	Align center	Belyn middel
+	Align left	Belyn links
+	Align right	Belyn regs
+	Align to Selection	Belyn volgens keuse
+	Aligned	Belyn
+	Alignment	Belyning
+	Alignment:	Belyning:
+	All	Alles
+	All Annotation Objects	Alle aantekeningobjekte
+	All Caps	Alles hoofletters
+	All Categories	Alle kategorieë
+	All Layers	Alle lae
+	All Scales	Alle skale
+	All Slices	Alle snye
+	All Used Layers	Alle gebruikte lae
+	All files	Alle lêers
+	All pages	Alle bladsye
+	Alpha	Alfa
+	Alt	Alt
+	Always	Altyd
+	Amount	Hoeveelheid
+	Amount:	Hoeveelheid:
+	An array that would create more objects than this is refused.	'n Skikking wat meer objekte as dit sou skep, word geweier.
+	Analyze Shapes	Ontleed vorms
+	Analyze Usage	Ontleed gebruik
+	Angle	Hoek
+	Angle:	Hoek:
+	Angstroms	Angstrom
+	Angular	Hoekig
+	Animation	Animasie
+	Animation Effects	Animasie-effekte
+	Animation effects	Animasie-effekte
+	Annotation Visibility	Aantekeningsigbaarheid
+	Annotation scale	Aantekeningskaal
+	Annotative Object Scale	Annotatiewe objekskaal
+	Annotative Update	Annotatiewe bywerking
+	Anti-Alias	Randversagting
+	Anti-alias	Randversagting
+	Any	Enige
+	AppID (1001):	AppID (1001):
+	Apparent Intersection	Skynbare snypunt
+	Appearance	Voorkoms
+	Appearance Settings…	Voorkomsinstellings…
+	Append to current selection set	Voeg by huidige kiesstel
+	Application	Toepassing
+	Application removed (click Apply to save)	Toepassing verwyder (klik Pas toe om te stoor)
+	Apply	Pas toe
+	Apply Character Style	Pas karakterstyl toe
+	Apply Data Set	Pas datastel toe
+	Apply to Layout	Pas toe op uitleg
+	Apply to:	Pas toe op:
+	Apply true color	Pas ware kleur toe
+	Arc	Boog
+	Arc Length	Booglengte
+	Architectural	Argitektonies
+	Area	Oppervlakte
+	Arrange	Rangskik
+	Arrange Panel	Rangskik paneel
+	Array	Skikking
+	Arrow	Pyltjie
+	Arrow size	Pyltjiegrootte
+	Arrows	Pyltjies
+	ArtCraft	ArtCraft
+	ArtCraft Website	ArtCraft-webwerf
+	ArtCraft website	ArtCraft-webwerf
+	Artboard	Tekenbord
+	Artboards	Tekenborde
+	Artistic	Kunstig
+	Ascending	Oplopend
+	Aspect Ratio	Aspekverhouding
+	Assign	Ken toe
+	Assign Profile…	Ken profiel toe…
+	Associate	Assosieer
+	Associative	Assosiatief
+	Astronomical Units	Astronomiese eenhede
+	Attach	Heg aan
+	Attach DWG...	Heg DWG aan...
+	Attach Image...	Heg beeld aan...
+	Attribute	Kenmerk
+	Attribute Definition	Kenmerkdefinisie
+	Attribute Display	Kenmerkvertoning
+	Audio	Oudio
+	Audit	Oudit
+	Author	Outeur
+	Author:	Outeur:
+	Auto	Outomaties
+	Auto (system language)	Outo (stelseltaal)
+	Auto ({percent}%)	Outomaties ({percent}%)
+	Auto Color	Outokleur
+	Auto Constrain	Outo-beperk
+	Auto-Load	Outo-laai
+	AutoConstrain	OutoBeperk
+	AutoLISP (LSP)	AutoLISP (LSP)
+	AutoLISP / VB.NET / C# IDE & NETLOAD Studio	AutoLISP / VB.NET / C# IDE en NETLOAD Studio
+	AutoLISP / VB.NET / C# IDE...	AutoLISP / VB.NET / C# IDE...
+	AutoLISP / VBA IDE...	AutoLISP / VBA IDE...
+	AutoLISP Commands (click to run)	AutoLISP-opdragte (klik om uit te voer)
+	AutoLISP Editor (.lsp)	AutoLISP-redigeerder (.lsp)
+	AutoSave	Outostoor
+	Automate	Outomatiseer
+	Automatic	Outomaties
+	Automatic save every	Outomatiese stoor elke
+	Automatic save file location	Ligging van outomatiese stoorlêer
+	Automatically	Outomaties
+	Available	Beskikbaar
+	Average	Gemiddeld
+	Axis, End	As, eindpunt
+	B	B
+	Back	Agter
+	Back to CADCraft's shortcut	Terug na CADCraft se kortpad
+	Background	Agtergrond
+	Background Color	Agtergrondkleur
+	Background Contents	Agtergrondinhoud
+	Backspace	Backspace
+	Backup copies are off, so the current file will be replaced.	Rugsteunkopieë is af, dus sal die huidige lêer vervang word.
+	Backup copy	Rugsteunkopie
+	Balance	Balans
+	Bar	Balk
+	Base	Basis
+	Base point	Basispunt
+	Baseline	Basislyn
+	Baseline Shift	Basislynverskuiwing
+	Basic	Basies
+	Basic Latin	Basiese Latyn
+	Batch	Bondel
+	Batch Publish	Groeppublisering
+	Batch Publish...	Groeppublisering...
+	Batch…	Bondel…
+	Bend:	Buig:
+	Bicubic	Bikubies
+	Binary assets added	Binêre bates bygevoeg
+	Binary assets removed	Binêre bates verwyder
+	Bind	Bind
+	Bind...	Bind...
+	Bitmap	Biskaart
+	Black	Swart
+	Black & White	Swart en wit
+	Black Intensity	Swartintensiteit
+	Black and white	Swart en wit
+	Blacks	Swarttone
+	Blend	Meng
+	Blend Mode	Mengmodus
+	Blending Mode	Mengmodus
+	Block	Blok
+	Block Attribute Manager...	Blokkenmerkbestuurder...
+	Block Description...	Blokbeskrywing...
+	Block Editor	Blokredigeerder
+	Block Libraries	Blokbiblioteke
+	Block Library	Blokbiblioteek
+	Block Reference	Blokverwysing
+	Block to create or edit	Blok om te skep of te wysig
+	Block...	Blok...
+	Blocks	Blokke
+	Blocks Palette	Blokpalet
+	Blue	Blou
+	Blur	Vervaag
+	Blur Angle	Vervaaghoek
+	Bold	Vetdruk
+	Boolean	Boolese
+	Border	Rand
+	Border Thickness	Randdikte
+	Borders	Rande
+	Both	Albei
+	Both sides	Albei kante
+	Bottom	Onder
+	Bottom Left	Onder links
+	Bottom Right	Onder regs
+	Bottom left	Links onder
+	Bottom right	Regs onder
+	Bottom:	Onder:
+	Boundaries	Grense
+	Boundaries picked: {n}	Grense gekies: {n}
+	Boundary	Grens
+	Boundary...	Grens...
+	Box	Boks
+	Break	Breek
+	Break At Point	Breek by punt
+	Break Link	Verbreek skakel
+	Break-line Symbol	Breeklynsimbool
+	Brick	Baksteen
+	Brightness	Helderheid
+	Bring Above Objects	Bring bo objekte
+	Bring Annotations to Front	Bring aantekeninge na vore
+	Bring Forward	Bring vorentoe
+	Bring to Front	Bring na voorgrond
+	Brown	Bruin
+	Browse	Blaai
+	Browse…	Blaai…
+	Brush Size	Kwasgrootte
+	Brush Strokes	Kwashale
+	Brushes	Kwasse
+	Bulge	Uitbulting
+	Bullet	Koeëlpunt
+	Bulleted list	Koeëltjielys
+	Burlap	Goiing
+	ByBlock	Volgens blok
+	ByColor	Volgens kleur
+	ByLayer	Volgens laag
+	C# Plugin Editor (.cs)	C#-inpropredigeerder (.cs)
+	C# source opened	C#-bronkode oopgemaak
+	CADCraft	CADCraft
+	CADCraft Help	CADCraft-hulp
+	CADCraft is up to date.	CADCraft is op datum.
+	CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	CADCraft behou hierdie voorkeure, objekvangmodusse en tekenskakelaars vir jou gebruikersrekening en herstel dit wanneer dit begin.
+	CMYK Color	CMYK-kleur
+	CMYK:	CMYK:
+	Calculate	Bereken
+	Calibrate	Kalibreer
+	Calibrate 3D Mouse	Kalibreer 3D-muis
+	Cancel	Kanselleer
+	Canvas	Doek
+	Caption	Byskrif
+	Cartesian (x, y)	Kartesies (x, y)
+	Cascade	Kaskade
+	Case Sensitive	Kassensitief
+	Category	Kategorie
+	Category:	Kategorie:
+	Cell Size	Selgrootte
+	Center	Middel
+	Center Line	Senterlyn
+	Center Mark	Sentermerk
+	Center X	Middel X
+	Center Y	Middel Y
+	Center Z	Senter Z
+	Center the plot	Sentreer die plot
+	Center, Diameter	Senter, deursnee
+	Center, Radius	Senter, radius
+	Center, Start, Angle	Senter, begin, hoek
+	Center, Start, End	Senter, begin, einde
+	Center, Start, Length	Senter, begin, lengte
+	Centered	Gesentreer
+	Centimeters	Sentimeter
+	Chamfer	Afskuinsing
+	Change	Verander
+	Change All	Verander alles
+	Change Case	Verander hoof-/kleinletters
+	Change Panel Layout	Verander paneeluitleg
+	Change Properties	Verander eienskappe
+	Change Space	Verander ruimte
+	Change to Current Layer	Verander na huidige laag
+	Changed: {n}	Gewysig: {n}
+	Changes apply at once and are kept for next time.	Wysigings tree onmiddellik in werking en word vir volgende keer behou.
+	Channel	Kanaal
+	Channel Mixer	Kanaalmenger
+	Channels	Kanale
+	Character	Karakter
+	Character Styles	Karakterstyle
+	Characters	Karakters
+	Check Spelling…	Gaan spelling na…
+	Check for Updates	Kyk vir bywerkings
+	Check for Updates…	Kontroleer vir opdaterings…
+	Check for updates	Kyk vir bywerkings
+	Checkerboard	Skaakbord
+	Choose the command the alias starts.	Kies die opdrag wat die alias begin.
+	Choose…	Kies…
+	Circle	Sirkel
+	Circumference	Omtrek
+	City	Stad
+	Clarity	Duidelikheid
+	Classic	Klassiek
+	Clear	Maak skoon
+	Clear All	Maak alles skoon
+	Clear Command History	Maak opdraggeskiedenis skoon
+	Clear Guides	Maak hulplyne skoon
+	Clear History	Maak geskiedenis skoon
+	Clear Log	Maak logboek skoon
+	Clear Recent Files	Maak onlangse lêers skoon
+	Click a block, then pick its insertion point.	Klik op 'n blok en kies dan sy invoegpunt.
+	Click the ruler to add a tab stop, right-click to remove one	Klik op die liniaal om 'n tabstop by te voeg, regsklik om een te verwyder
+	Click to copy value to clipboard	Klik om waarde na knipbord te kopieer
+	Click to set new origin	Klik om nuwe oorsprong te stel
+	Clip	Sny uit
+	Clip Image	Knip beeld
+	Clip Viewport	Sny aansigpoort uit
+	Clip Xref	Sny Xref uit
+	Clipboard	Klembord
+	Clipping Mask	Snymasker
+	Clone	Kloon
+	Close	Maak toe
+	Close (Esc)	Maak toe (Esc)
+	Close All	Maak alles toe
+	Close All Other Drawings	Maak alle ander tekeninge toe
+	Close Array Editing	Maak skikkingswysiging toe
+	Close Block Editor	Maak Blokredigeerder toe
+	Close Comparison	Maak vergelyking toe
+	Close History Window (F2)	Maak geskiedenisvenster toe (F2)
+	Close Panel	Maak paneel toe
+	Closed	Geslote
+	Cmd	Cmd
+	Coarse Dots	Growwe kolle
+	Coincident	Samevallend
+	Collapse	Vou toe
+	Collapse Palettes	Vou palette in
+	Collapse Tool Sets	Vou gereedskapstelle in
+	Collate	Kollasioneer
+	Collect	Versamel
+	Collect Multileaders	Versamel multiverwysingslyne
+	Collinear	Kollineêr
+	Color	Kleur
+	Color 1	Kleur 1
+	Color 2	Kleur 2
+	Color 8	Kleur 8
+	Color 9	Kleur 9
+	Color Balance	Kleurbalans
+	Color Burn	Kleurbrand
+	Color Dodge	Kleurontwyk
+	Color Index	Kleurindeks
+	Color Management	Kleurbestuur
+	Color Mode	Kleurmodus
+	Color Picker	Kleurkieser
+	Color Settings	Kleurinstellings
+	Color Settings…	Kleurinstellings…
+	Color Space	Kleurruimte
+	Color Swatches	Kleurmonsters
+	Color Table	Kleurtabel
+	Color-dependent	Kleurafhanklik
+	Color...	Kleur...
+	Color:	Kleur:
+	Colorize	Kleur in
+	Colors	Kleure
+	Colors:	Kleure:
+	Color…	Kleur…
+	Colour	Kleur
+	Column width	Kolombreedte
+	Columns	Kolomme
+	Columns:	Kolomme:
+	Combine	Kombineer
+	Command	Opdrag
+	Command & XData Output (select text + Ctrl+C to copy)	Opdrag- en XData-afvoer (kies teks + Ctrl+C om te kopieer)
+	Command Aliases	Opdragaliasse
+	Command History	Opdraggeskiedenis
+	Command Line	Opdragreël
+	Command Line History Lines	Opdragreëlgeskiedenis-reëls
+	Command Mode	Opdragmodus
+	Command Reference	Opdragverwysing
+	Command line history	Opdragreëlgeskiedenis
+	Commands	Opdragte
+	Commands:	Opdragte:
+	Comment	Opmerking
+	Comments	Opmerkings
+	Commits	Vasleggings
+	Community	Gemeenskap
+	Compact Menu	Kompakte kieslys
+	Company	Maatskappy
+	Compare	Vergelyk
+	Compare Drawings...	Vergelyk tekeninge...
+	Comparison	Vergelyking
+	Compatibility	Versoenbaarheid
+	Compilation error	Kompileringsfout
+	Compilation failed (see Console)	Kompilering het misluk (sien Konsole)
+	Compilation succeeded	Kompilering geslaag
+	Compile & Load .NET DLL	Kompileer en laai .NET-DLL
+	Composite	Saamgesteld
+	Compression	Kompressie
+	Computer-aided design and drafting: an open-source, clean-room CAD application written in pure Rust.	Rekenaargesteunde ontwerp en tekening: 'n oopbron-, skoonkamer-CAD-toepassing geskryf in suiwer Rust.
+	Concentric	Konsentries
+	Cone	Keël
+	Console / Output	Konsole / Afvoer
+	Constraint Bars	Beperkingsbalke
+	Constraint Settings	Beperkingsinstellings
+	Construction Geometry	Konstruksiegeometrie
+	Construction Line	Konstruksielyn
+	Contains	Bevat
+	Contents	Inhoud
+	Continue	Gaan voort
+	Contrast	Kontras
+	Contributors	Bydraers
+	Control Vertices	Beheerhoekpunte
+	Convert	Skakel om
+	Convert Text to Mtext	Skakel teks om na multiteks
+	Convert to Arc	Skakel om na boog
+	Convert to Line	Skakel om na lyn
+	Convert to Shape	Skakel om na vorm
+	Convert to sRGB	Skakel om na sRGB
+	Copies	Kopieë
+	Copies:	Kopieë:
+	Copy	Kopieer
+	Copy All	Kopieer alles
+	Copy Full File Path	Kopieer volledige lêerpad
+	Copy History	Kopieer geskiedenis
+	Copy Layout	Kopieer uitleg
+	Copy Nested Objects	Kopieer geneste objekte
+	Copy Selection	Kopieer keuse
+	Copy XData values (Key,Value) to clipboard	Kopieer XData-waardes (Sleutel,Waarde) na knipbord
+	Copy all XData as structured JSON to clipboard	Kopieer alle XData as gestruktureerde JSON na knipbord
+	Copy all XData as text to clipboard	Kopieer alle XData as teks na knipbord
+	Copy as JSON	Kopieer as JSON
+	Copy history output to clipboard	Kopieer geskiedenisafvoer na knipbord
+	Copy value to clipboard	Kopieer waarde na knipbord
+	Copy with Base Point	Kopieer met basispunt
+	Copyright	Kopiereg
+	Copyrighted	Kopieregbeskermd
+	Corner	Hoek
+	Corners	Hoeke
+	Correction	Regstelling
+	Could not check for updates.	Kon nie vir opdaterings kontroleer nie.
+	Couldn't open {name}: {e}	Kon nie {name} oopmaak nie: {e}
+	Count	Telling
+	Count List	Tellinglys
+	Count Table	Tellingtabel
+	Country	Land
+	Crack Brightness	Barshelderheid
+	Crack Depth	Barsdiepte
+	Crack Spacing	Barsspasiëring
+	Create	Skep
+	Create Block	Skep blok
+	Create Clipping Mask	Skep snymasker
+	Create backup copy with each save	Skep rugsteunkopie met elke stoor
+	Create separate hatches	Skep afsonderlike arserings
+	Creates a user parameter	Skep 'n gebruikersparameter
+	Crop	Sny by
+	Cross	Kruis
+	Crosshair size	Kruishaargrootte
+	Crosshatch	Kruisarsering
+	Crossing selection color:	Kruiskeusekleur:
+	Crystallize	Kristalliseer
+	Crystallize…	Kristalliseer…
+	Ctrl	Ctrl
+	Ctrl+Enter to apply	Ctrl+Enter om toe te pas
+	Ctrl+Enter to finish	Ctrl+Enter om te voltooi
+	Current	Huidig
+	Current Drawing	Huidige tekening
+	Current Scale Only	Slegs huidige skaal
+	Current Time	Huidige tyd
+	Current layer	Huidige laag
+	Current page	Huidige bladsy
+	Current selection	Huidige keuse
+	Current: {color}	Huidig: {color}
+	Curvature	Kromming
+	Curve	Kromme
+	Curved	Geboë
+	Curves	Krommes
+	Curves…	Krommes…
+	Custom	Pasgemaak
+	Customize	Pas aan
+	Customize…	Pas aan…
+	Cut	Knip
+	Cut with Base Point	Knip met basispunt
+	Cyan	Siaan
+	Cylinder	Silinder
+	DView	DView
+	DWG	DWG
+	DWG Reference...	DWG-verwysing...
+	DXF	DXF
+	DXF 2010 and earlier keep them. Use Save As to keep them in the drawing.	DXF 2010 en vroeër behou dit. Gebruik Stoor as om dit in die tekening te behou.
+	DXF Code	DXF-kode
+	DXF keeps them. Use Save As to keep them in the drawing.	DXF behou dit. Gebruik Stoor as om dit in die tekening te behou.
+	Dark	Donker
+	Dark Gray	Donkergrys
+	Dark Strokes	Donker hale
+	Dark Theme	Donker tema
+	Dark gray	Donkergrys
+	Darken	Maak donkerder
+	Darkness	Donkerheid
+	Dashed	Gestreep
+	Data	Data
+	Data Extraction...	Data-onttrekking...
+	Data Link...	Dataskakel...
+	Data Sets	Datastelle
+	Date	Datum
+	Date Created	Datum geskep
+	Date and Time	Datum en tyd
+	Date format	Datumformaat
+	Dates	Datums
+	De-Interlace	Ontvleg
+	Decameters	Dekameter
+	Decimal	Desimaal
+	Decimal Degrees	Desimale grade
+	Decimeters	Desimeter
+	Decrease Font Size	Verklein lettertipegrootte
+	Default	Verstek
+	Default Mode	Verstekmodus
+	Default Save Format	Verstekstoorformaat
+	Default Save Version	Verstekstoorweergawe
+	Default save version	Verstekstoorweergawe
+	Default to boundary extents	Stel terug na grensomvang
+	Define Attributes	Definieer kenmerke
+	Define Attributes...	Definieer kenmerke...
+	Define each corner of the selection window with a separate click.	Definieer elke hoek van die kiesvenster met 'n afsonderlike klik.
+	Defined width	Gedefinieerde breedte
+	Deg/Min/Sec	Gr/Min/Sek
+	Degree	Graad
+	Degrees of Freedom	Vryheidsgrade
+	Degrees of freedom: {n}	Vryheidsgrade: {n}
+	Delete	Skrap
+	Delete Brush	Skrap kwas
+	Delete Column	Skrap kolom
+	Delete Constraints	Skrap beperkings
+	Delete Current Scale	Skrap huidige skaal
+	Delete Dimension Style	Skrap afmetingstyl
+	Delete Duplicate Objects	Skrap duplikaatobjekte
+	Delete Group	Skrap groep
+	Delete Layer	Skrap laag
+	Delete Layer State	Skrap laagtoestand
+	Delete Layout	Skrap uitleg
+	Delete Mask	Skrap masker
+	Delete Row	Skrap ry
+	Delete Style	Skrap styl
+	Delete Text Style	Skrap teksstyl
+	Delete Workspace	Skrap werkruimte
+	Delete this XData row	Skrap hierdie XData-ry
+	Deleted	Geskrap
+	Delete…	Skrap…
+	Delta X	Delta X
+	Delta Y	Delta Y
+	Depth	Diepte
+	Desaturate	Ontversadig
+	Descending	Aflopend
+	Describe Properties	Beskryf eienskappe
+	Description	Beskrywing
+	Description:	Beskrywing:
+	Deselect	Ontkies
+	Deselect All	Ontkies alles
+	Destination	Bestemming
+	Destination:	Bestemming:
+	Detach	Maak los
+	Details	Besonderhede
+	Diagonal	Diagonaal
+	Diameter	Deursnee
+	Diameter:	Deursnee:
+	Diamond	Diamant
+	Difference	Verskil
+	Diffuse Glow	Diffuse gloed
+	Diffusion	Diffusie
+	Digits	Syfers
+	Dim scale overall	Algehele afmetingskaal
+	Dim style	Afmetingstyl
+	Dimension	Afmeting
+	Dimension Break	Afmetingbreek
+	Dimension Edit	Wysig afmeting
+	Dimension Objects Only	Slegs afmetingobjekte
+	Dimension Space	Afmetingspasiëring
+	Dimension Style Override	Afmetingstyl-oorskrywing
+	Dimension Style...	Afmetingstyl...
+	Dimension Text Edit	Wysig afmetingteks
+	Dimension style	Afmetingstyl
+	Dimensional Constraint	Afmetingsbeperking
+	Dimensional Constraint Parameters	Afmetingsbeperkingsparameters
+	Dimensional Constraints	Afmetingsbeperkings
+	Dimensions	Afmetings
+	Direct Selection Tool	Direkte kiesgereedskap
+	Direction	Rigting
+	Direction Balance	Rigtingbalans
+	Direction:	Rigting:
+	Disassociate Dimensions	Ontkoppel afmetings
+	Discard	Verwerp
+	Discord	Discord
+	Discretionary Ligatures	Opsionele ligature
+	Dismiss	Maak toe
+	Display	Vertoon
+	Display name	Vertoonnaam
+	Display plot styles	Vertoon plotstyle
+	Distance	Afstand
+	Distort	Vervorm
+	Distortion	Vervorming
+	Distribute	Versprei
+	Divide	Verdeel
+	Do not plot (click: plot)	Moenie plot nie (klik: plot)
+	Dock Panel	Dok paneel
+	Document	Dokument
+	Document Title	Dokumenttitel
+	Documents	Dokumente
+	Don't Save	Moenie stoor nie
+	Done	Klaar
+	Donut	Ring
+	Dot	Kol
+	Dots	Kolle
+	Dotted	Gestippel
+	Double-click	Dubbelklik
+	Double-click to edit the description	Dubbelklik om die beskrywing te wysig
+	Down	Af
+	Download	Laai af
+	Draft	Konsep
+	Drafting	Tekenwerk
+	Drafting Settings	Tekeninstellings
+	Drafting Settings...	Tekeninstellings...
+	Drag Dynamic Grip	Sleep dinamiese greep
+	Drag left or right to resize this column	Sleep links of regs om hierdie kolom te herskaal
+	Drag this value or the column divider ⇔ to resize the Key column	Sleep hierdie waarde of die kolomskeier ⇔ om die Sleutel-kolom te herskaal
+	Drag this value or the column divider ⇔ to resize the Value column	Sleep hierdie waarde of die kolomskeier ⇔ om die Waarde-kolom te herskaal
+	Draw	Teken
+	Draw Order	Tekenorde
+	Drawing (DWG)	Tekening (DWG)
+	Drawing (DXF)	Tekening (DXF)
+	Drawing Limits	Tekeninglimiete
+	Drawing Recovery Manager...	Tekeningherstelbestuurder...
+	Drawing Template (DWT)	Tekeningsjabloon (DWT)
+	Drawing Units	Tekeningeenhede
+	Drawing Utilities	Tekeninghulpmiddels
+	Drawing as bytes	Tekening as grepe
+	Drawing file is write-protected ({info}). Opened read-only.	Tekeninglêer is skryfbeskerm ({info}). Oopgemaak as leesalleen.
+	Drawings (DWG, DXF)	Tekeninge (DWG, DXF)
+	Drawings with no file yet are saved in the default version. 0 minutes turns automatic save off.	Tekeninge sonder 'n lêer word in die verstekweergawe gestoor. 0 minute skakel outomatiese stoor af.
+	Drop Shadow	Valskaduwee
+	Drop Shadow…	Valskaduwee…
+	Duplicate	Dupliseer
+	Duplicate Layer	Dupliseer laag
+	Duplicate…	Dupliseer…
+	Duplication	Duplisering
+	Duration	Duur
+	Dutch	Nederlands
+	Dynamic	Dinamies
+	Dynamic Block Data	Dinamiese blokdata
+	Dynamic Block Grips	Dinamiese blokgrepe
+	Dynamic Block Reference	Dinamiese blokverwysing
+	Dynamic Dimensions	Dinamiese afmetings
+	Dynamic Input	Dinamiese invoer
+	Dynamic Input (F12)	Dinamiese invoer (F12)
+	Dynamics	Dinamika
+	E	E
+	ENTER	ENTER
+	Edge	Rand
+	Edge Brightness	Randhelderheid
+	Edge Intensity	Randintensiteit
+	Edge Only	Slegs rand
+	Edge Simplicity	Randeenvoud
+	Edge Thickness	Randdikte
+	Edge Width	Randbreedte
+	Edit	Wysig
+	Edit Array	Wysig skikking
+	Edit Attributes...	Wysig kenmerke...
+	Edit Block Definition	Wysig blokdefinisie
+	Edit Command Aliases (PGP)...	Wysig opdragaliasse (PGP)...
+	Edit Contents	Wysig inhoud
+	Edit Mode	Wysigmodus
+	Edit Multileader	Wysig multiverwysingslyn
+	Edit Original	Wysig oorspronklike
+	Edit Reference In-Place	Wysig verwysing in plek
+	Edit Table Cell	Wysig tabelsel
+	Edit Text	Wysig teks
+	Edit Text...	Wysig teks...
+	Edit Toolbar	Wysig nutsbalk
+	Edit XData (XDEDIT)	Wysig XData (XDEDIT)
+	Edit Xdata	Wysig XData
+	Edit Xdata (XDEDIT)	Wysig XData (XDEDIT)
+	Editing	Wysiging
+	Edit…	Wysig…
+	Effect	Effek
+	Effects	Effekte
+	Elevation	Hoogtepeil
+	Eliminate	Elimineer
+	Ellipse	Ellips
+	Ellipse Tool	Ellipsgereedskap
+	Ellipsis	Beletselteken
+	Elliptical Arc	Elliptiese boog
+	Em Dash	Em-streep
+	Em Space	Em-spasie
+	Embed	Bed in
+	Emboss	Reliëf
+	En Dash	En-streep
+	En Space	En-spasie
+	Enable	Aktiveer
+	Enable 3D mouse navigation	Aktiveer 3D-muisnavigasie
+	Enable Dynamic Input (F12)	Aktiveer dinamiese invoer (F12)
+	End Object Isolation	Beëindig objekisolasie
+	End Width	Eindbreedte
+	End X	Einde X
+	End Y	Einde Y
+	End angle	Eindhoek
+	Endpoint	Eindpunt
+	Engineering	Ingenieurswese
+	Enlarged	Vergroot
+	Enter	Enter
+	Enter Top, Zero or Bottom.	Voer Top, Zero of Bottom in.
+	Enter a fit data option	Voer 'n pasdata-opsie in
+	Enter a pattern name	Voer 'n patroonnaam in
+	Enter a vertex editing option	Voer 'n hoekpuntwysigingsopsie in
+	Enter an option	Voer 'n opsie in
+	Enter angle of xline	Voer hoek van konstruksielyn in
+	Enter angle of xline (0)	Voer hoek van konstruksielyn in (0)
+	Enter angle of xline (0) or	Voer hoek van konstruksielyn in (0) of
+	Enter area of rectangle in current units	Voer oppervlakte van reghoek in huidige eenhede in
+	Enter attribute prompt	Voer kenmerkvraag in
+	Enter attribute tag name	Voer kenmerketiketnaam in
+	Enter attribute value	Voer kenmerkwaarde in
+	Enter block name	Voer bloknaam in
+	Enter block names to extract	Voer blokname in om te onttrek
+	Enter constraint type	Voer beperkingstipe in
+	Enter continuity	Voer kontinuïteit in
+	Enter default attribute value	Voer verstekkenmerkwaarde in
+	Enter degree of spline	Voer graad van spline in
+	Enter delta angle	Voer deltahoek in
+	Enter delta length	Voer deltalengte in
+	Enter delta length or	Voer deltalengte in of
+	Enter dimension text	Voer afmetingsteks in
+	Enter dimension text (<> = measurement)	Voer afmetingsteks in (<> = meting)
+	Enter dimension value or [name=expression]	Voer afmetingswaarde in of [naam=uitdrukking]
+	Enter dimension variable name to override	Voer afmetingsveranderlikenaam in om te oorskryf
+	Enter geometric characteristic	Voer geometriese eienskap in
+	Enter justification type	Voer belyningstipe in
+	Enter leader text	Voer verwysingslynteks in
+	Enter mline scale	Voer multilynskaal in
+	Enter mode	Voer modus in
+	Enter name of LISP file to load	Voer naam van LISP-lêer in om te laai
+	Enter name of block to insert	Voer naam van blok in om in te voeg
+	Enter new text	Voer nuwe teks in
+	Enter next point	Voer volgende punt in
+	Enter number of columns	Voer aantal kolomme in
+	Enter number of data rows	Voer aantal datarye in
+	Enter number of items	Voer aantal items in
+	Enter number of items along path	Voer aantal items langs pad in
+	Enter number of sides	Voer aantal sye in
+	Enter number of turns	Voer aantal draaie in
+	Enter percentage length	Voer persentasielengte in
+	Enter rectangle length	Voer reghoeklengte in
+	Enter rectangle width	Voer reghoekbreedte in
+	Enter scale factor	Voer skaalfaktor in
+	Enter text	Voer teks in
+	Enter text (use \P for new paragraphs)	Voer teks in (gebruik \P vir nuwe paragrawe)
+	Enter text (use \\P for new paragraphs)	Voer teks in (gebruik \\P vir nuwe paragrawe)
+	Enter the number of segments	Voer die aantal segmente in
+	Enter twist direction of helix	Voer draairigting van heliks in
+	Entire Font	Hele lettertipe
+	Entire drawing	Hele tekening
+	Envelope DL	Koevert DL
+	Equal	Gelyk
+	Erase	Vee uit
+	Eraser	Uitveër
+	Eraser Tool	Uitveërgereedskap
+	Error	Fout
+	Error in	Fout in
+	Error: cadcraft-nethost.exe not found next to the application.	Fout: cadcraft-nethost.exe nie langs die toepassing gevind nie.
+	Error: {err}	Fout: {err}
+	Evaluate	Evalueer
+	Evaluate LISP	Evalueer LISP
+	Evaluate the LISP code or compile the VB.NET / C# source directly into a .NET DLL	Evalueer die LISP-kode of kompileer die VB.NET- / C#-bronkode direk na 'n .NET-DLL
+	Even Fields	Ewe velde
+	Even pages only	Slegs ewe bladsye
+	Exact	Presies
+	Example: {sample}	Voorbeeld: {sample}
+	Exclude from new selection set	Sluit uit van nuwe kiesstel
+	Exclude:	Sluit uit:
+	Exclusion	Uitsluiting
+	Exit	Sluit af
+	Expand	Vou oop
+	Explode	Ontbind
+	Explode Attributes to Text	Ontbind kenmerke na teks
+	Export	Voer uit
+	Export As	Voer uit as
+	Export As…	Voer uit as…
+	Export Comparison	Voer vergelyking uit
+	Export Options	Uitvoeropsies
+	Export PDF	Voer PDF uit
+	Export Table	Voer tabel uit
+	Export to	Voer uit na
+	Export to PDF...	Voer uit na PDF...
+	Export...	Voer uit...
+	Exported to {path}	Uitgevoer na {path}
+	Exported {path}	{path} uitgevoer
+	Export…	Voer uit…
+	Exposure	Beligting
+	Express Tools	Snelnutsmiddels
+	Expression	Uitdrukking
+	Extend	Verleng
+	Extension	Verlenging
+	Extents	Omvang
+	External Reference	Eksterne verwysing
+	External References	Eksterne verwysings
+	Extra Large Icons	Ekstra groot ikone
+	Extract	Onttrek
+	Extrude	Ekstrudeer
+	Eyedropper	Pipet
+	Eyedropper Tool	Pipetgereedskap
+	Faded Film	Verbleikte film
+	Failed to invoke compiler	Kon nie kompileerder aanroep nie
+	Failed to load	Kon nie laai nie
+	Failed to save to	Kon nie stoor na
+	Failed to start .NET command	Kon nie .NET-opdrag begin nie
+	Failed to write source file	Kon nie bronlêer skryf nie
+	Fast	Vinnig
+	Favorites	Gunstelinge
+	Feather	Veerrand
+	Feet	Voet
+	Field	Veld
+	Field properties	Veldeienskappe
+	Fields	Velde
+	Fields:	Velde:
+	File	Lêer
+	File Format	Lêerformaat
+	File Handling	Lêerhantering
+	File Info…	Lêerinligting…
+	File Name	Lêernaam
+	File Size	Lêergrootte
+	File Tab	Lêeroortjie
+	File name and path	Lêernaam en -pad
+	Files	Lêers
+	Fill	Vul
+	Fill:	Vul:
+	Fillet	Afronding
+	Filter	Filter
+	Filters	Filters
+	Find	Soek
+	Find All	Soek alles
+	Find Next	Soek volgende
+	Find and Replace	Soek en vervang
+	Find what:	Soek wat:
+	Find...	Soek...
+	Find:	Soek:
+	Find…	Soek…
+	Fine Dots	Fyn kolle
+	Finish	Voltooi
+	First	Eerste
+	First commit	Eerste vaslegging
+	First corner	Eerste hoek
+	Fit	Pas in
+	Fit Points	Paspunte
+	Fit in View	Pas in aansig
+	Fit to paper	Pas by papier
+	Fix	Maak vas
+	Fixed	Vas
+	Flash	Flits
+	Flatten	Maak plat
+	Flatten Objects	Maak objekte plat
+	Flip	Keer om
+	Flip Horizontal	Keer horisontaal om
+	Flip Vertical	Keer vertikaal om
+	Focus	Fokus
+	Folder	Gids
+	Folder or file	Gids of lêer
+	Font	Lettertipe
+	Font Size	Lettertipegrootte
+	Font Size:	Lettertipegrootte:
+	Font size	Lettertipegrootte
+	Font:	Lettertipe:
+	Fonts	Lettertipes
+	Format	Formateer
+	Format:	Formaat:
+	Fractional	Breukvorm
+	Fractions	Breuke
+	Frame	Raam
+	Free	Vry
+	Free Transform	Vrye transformasie
+	Freehand	Vryhand
+	Freeze	Vries
+	Freeze Layer	Vries laag
+	Freeze in new viewports	Vries in nuwe aansigpoorte
+	Freeze/Thaw	Vries/Ontdooi
+	Freeze/Thaw in all viewports	Vries/Ontdooi in alle aansigpoorte
+	Freeze/Thaw in the current viewport	Vries/Ontdooi in die huidige aansigpoort
+	French	Frans
+	Frequency	Frekwensie
+	From	Van
+	From Template...	Vanaf sjabloon...
+	Front	Voor
+	Frosted	Gematteer
+	Full	Vol
+	Full Screen	Volskerm
+	Full Screen Mode	Volskermmodus
+	Functions	Funksies
+	Gamma	Gamma
+	Gamma Correction	Gammaregstelling
+	Gamut Warning	Kleuromvangwaarskuwing
+	Gaussian Blur	Gaussiese vervaging
+	Gaussian Blur…	Gaussiese vervaging…
+	General	Algemeen
+	General…	Algemeen…
+	Generate	Genereer
+	Geometric Center	Geometriese senter
+	Geometric Constraint	Geometriese beperking
+	Geometric Constraints	Geometriese beperkings
+	Geometry	Geometrie
+	German	Duits
+	Get Variable	Kry veranderlike
+	Get View	Kry aansig
+	Get from the Drawing	Kry uit die tekening
+	Gigameters	Gigameter
+	GitHub	GitHub
+	Glass	Glas
+	Global	Globaal
+	Global width	Globale breedte
+	Glow	Gloed
+	Glow Brightness	Gloedhelderheid
+	Glow Size	Gloedgrootte
+	Glyphs	Gliewe
+	Good	Goed
+	Grab bag	Allerlei
+	Gradient	Kleurverloop
+	Gradient Tool	Kleurverloopgereedskap
+	Gradient...	Kleurverloop...
+	Gradients	Kleurverlope
+	Grads	Gon
+	Grain	Korrel
+	Grain Type	Korreltipe
+	Graininess	Korrelrigheid
+	Grainy Dots	Korrelrige kolle
+	Graphic	Grafika
+	Graphics	Grafika
+	Gray	Grys
+	Gray Gamma 2.2	Grys Gamma 2.2
+	Grayscale	Grysskaal
+	Green	Groen
+	Grid	Rooster
+	Grid (F7)	Rooster (F7)
+	Grid Display	Roostervertoning
+	Grid On (F7)	Rooster aan (F7)
+	Grid Size:	Roostergrootte:
+	Grid snap	Roostervang
+	Grid spacing	Roosterspasiëring
+	Grid view	Roosteraansig
+	Gridline every	Roosterlyn elke
+	Grip Edit	Greepwysiging
+	Grip Mirror	Greepspieël
+	Grip Option	Greepopsie
+	Grip Rotate	Greeproteer
+	Grip Scale	Greepskaal
+	Grip Stretch	Greeprek
+	Grip size	Greepgrootte
+	Grips	Grepe
+	Group	Groepeer
+	Group Edit	Groepwysiging
+	Group Options	Groepopsies
+	Group Selection	Groepkeuse
+	Group with	Groepeer met
+	Groups	Groepe
+	Grout Width	Voegbreedte
+	Guides	Hulplyne
+	Halftone Pattern	Halftoonpatroon
+	Hand	Hand
+	Hand Tool	Handgereedskap
+	Handle: {handle}	Handvatsel: {handle}
+	Hard	Hard
+	Hard Light	Harde lig
+	Hard Mix	Harde mengsel
+	Hatch	Arsering
+	Hatch Edit	Wysig arsering
+	Hatch Pattern	Arseringspatroon
+	Hatch Patterns	Arseringspatrone
+	Hatch Pick	Kies arsering
+	Hatch and Gradient	Arsering en kleurverloop
+	Hatch origin	Arseringoorsprong
+	Hatch...	Arsering...
+	Hatches	Arserings
+	Headings	Opskrifte
+	Heart	Hart
+	Hectometers	Hektometer
+	Height	Hoogte
+	Height:	Hoogte:
+	Height: {height}	Hoogte: {height}
+	Helix	Heliks
+	Help	Hulp
+	Hemispherical	Hemisferies
+	Hexagon	Seshoek
+	Hidden	Verborge
+	Hidden text	Verborge teks
+	Hide	Versteek
+	Hide All	Versteek alles
+	Hide All Constraint Bars	Versteek alle beperkingsbalke
+	Hide All Dynamic Dimensions	Versteek alle dinamiese afmetings
+	Hide CADCraft	Versteek CADCraft
+	Hide Grid	Versteek rooster
+	Hide Layer List	Versteek laaglys
+	Hide Objects	Versteek objekte
+	Hide Others	Versteek ander
+	Hide Palette	Versteek palet
+	Hide Palettes	Versteek palette
+	Hide editor temporarily, pick another object in the drawing, and open it in XDEDIT	Versteek redigeerder tydelik, kies 'n ander objek in die tekening en maak dit in XDEDIT oop
+	Hide this Studio window and show the compact floating Plugin Commands menu	Versteek hierdie Studio-venster en wys die kompakte swewende Inprop-opdragte-kieslys
+	High	Hoog
+	High Pass	Hoogdeurlaat
+	High Resolution	Hoë resolusie
+	High resolution	Hoë resolusie
+	Highlight Area	Hoogliggebied
+	Highlights	Hoogligte
+	Hindi	Hindi
+	Histogram	Histogram
+	History	Geskiedenis
+	Hold Shift to add to the selection	Hou Shift in om by die keuse te voeg
+	Hollow	Hol
+	Home	Tuis
+	Horizontal	Horisontaal
+	Horizontal scale	Horisontale skaal
+	HorizontalDistance	Horisontale afstand
+	Horizontally	Horisontaal
+	How to apply:	Hoe om toe te pas:
+	Hue	Kleurtoon
+	Hue Shift	Kleurtoonverskuiwing
+	Hue/Saturation…	Kleurtoon/versadiging…
+	Hyphenation	Woordafbreking
+	ID Point	ID-punt
+	Icon	Ikoon
+	Ignore	Ignoreer
+	Ignore All	Ignoreer alles
+	Image	Beeld
+	Image Frame	Beeldraam
+	Image Size	Beeldgrootte
+	Images	Beelde
+	Imperial (inches)	Imperiaal (duim)
+	Implied Loops	Geïmpliseerde lusse
+	Import	Voer in
+	Import Library Block	Voer biblioteekblok in
+	Import...	Voer in...
+	Import: there is no file dialog here; run ALIASEDIT with the file's contents using its text parameter.	Invoer: hier is geen lêerdialoog nie; voer ALIASEDIT met die lêer se inhoud uit deur sy teksparameter te gebruik.
+	Import…	Voer in…
+	In	In
+	In-window Menu Bar	In-venster kieslysbalk
+	Inches	Duim
+	Include in new selection set	Sluit in by nuwe kiesstel
+	Increase Font Size	Vergroot lettertipegrootte
+	Increment angle	Staphoek
+	Index	Indeks
+	Index Color	Indekskleur
+	Index color: {index}	Indekskleur: {index}
+	Indicate selection area	Dui kiesarea aan
+	Infer Constraints	Lei beperkings af
+	Inflate	Blaas op
+	Info	Inligting
+	Inner Glow…	Binnegloed…
+	Input:	Invoer:
+	Inquiry	Navraag
+	Insert	Voeg in
+	Insert Block	Voeg blok in
+	Insert Column	Voeg kolom in
+	Insert Row	Voeg ry in
+	Insert Table Formula	Voeg tabelformule in
+	Insert and Explode	Voeg in en ontplof
+	Insert tab	Voeg tab in
+	Insert this block	Voeg hierdie blok in
+	Insertion	Invoeging
+	Insertion X	Invoeging X
+	Insertion Y	Invoeging Y
+	Insertion Z	Invoeging Z
+	Insertion scale	Invoegingskaal
+	Inside	Binne
+	Inspect Constraints	Inspekteer beperkings
+	Inspect Document	Inspekteer dokument
+	Inspect Drawing	Inspekteer tekening
+	Inspection	Inspeksie
+	Install Plug-in	Installeer inprop
+	Install Plug-in…	Installeer inprop…
+	Intensity	Intensiteit
+	Interface	Koppelvlak
+	Interface Language	Koppelvlaktaal
+	Interface Theme	Koppelvlaktema
+	Interface language	Koppelvlaktaal
+	Interface scale	Koppelvlakskaal
+	Interface theme	Koppelvlaktema
+	Interlaced	Gevleg
+	Interpolation	Interpolasie
+	Intersect	Sny
+	Intersection	Snyding
+	Invalid base X coordinate.	Ongeldige basis-X-koördinaat.
+	Invalid base Y coordinate.	Ongeldige basis-Y-koördinaat.
+	Invert	Inverteer
+	Invert Mask	Inverteer masker
+	Inverted	Omgekeer
+	Island	Eiland
+	Island detection	Eilandopsporing
+	Isolate	Isoleer
+	Isolate Layer	Isoleer laag
+	Isolate Objects	Isoleer objekte
+	Isometric Drafting	Isometriese tekenwerk
+	Isometric Plane	Isometriese vlak
+	Isometric snap	Isometriese vang
+	Italian	Italiaans
+	Italic	Kursief
+	Japanese	Japannees
+	Jogged	Verspringend
+	Jogged Linear	Verspringende lineêr
+	Join	Las saam
+	Join our Discord	Sluit aan by ons Discord
+	Join the ArtCraft Discord	Sluit aan by die ArtCraft-Discord
+	Join the ArtCraft Discord…	Sluit aan by die ArtCraft-Discord…
+	Join us on Discord	Sluit by ons aan op Discord
+	Justification	Uitvulling
+	Justify	Vul uit
+	Keep an editable copy of this table in the drawing	Behou 'n wysigbare kopie van hierdie tabel in die tekening
+	Keep the system cursor visible over the drawing area	Hou die stelselwyser sigbaar oor die tekenarea
+	Keep:	Behou:
+	Kerning	Kerning
+	Key (e.g. OPMERKING)	Sleutel (bv. OPMERKING)
+	Key width:	Sleutelbreedte:
+	Keyboard Shortcuts	Sleutelbordkortpaaie
+	Keyboard Shortcuts...	Sleutelbordkortpaaie...
+	Keyboard Shortcuts…	Sleutelbordkortpaaie…
+	Keywords	Sleutelwoorde
+	Kilometers	Kilometer
+	Kind	Tipe
+	Korean	Koreaans
+	Lab	Lab
+	Label	Etiket
+	Labels	Etikette
+	Landscape	Landskap
+	Language	Taal
+	Language Options	Taalopsies
+	Language:	Taal:
+	Large	Groot
+	Large Icons	Groot ikone
+	Largest array	Grootste skikking
+	Lasso	Lasso
+	Lasso Tool	Lassogereedskap
+	Last	Laaste
+	Last commit	Laaste vaslegging
+	Later	Later
+	Layer	Laag
+	Layer Delete	Skrap laag
+	Layer Match	Pas laag by
+	Layer Merge	Voeg lae saam
+	Layer Off	Laag af
+	Layer Properties	Laageienskappe
+	Layer Properties Manager	Laageienskappebestuurder
+	Layer Properties Manager — current viewport	Laageienskappebestuurder — huidige aansigpoort
+	Layer State	Laagtoestand
+	Layer States Manager...	Laagtoestandbestuurder...
+	Layer Tools	Laagnutsmiddels
+	Layer contains objects (double-click to make current)	Laag bevat objekte (dubbelklik om huidig te maak)
+	Layer is empty (double-click to make current)	Laag is leeg (dubbelklik om huidig te maak)
+	Layer: {layer}	Laag: {layer}
+	Layers	Lae
+	Layers Palette	Laepalet
+	Layers displayed: {shown} of {total}.   Current layer: {layer}	Lae vertoon: {shown} van {total}.   Huidige laag: {layer}
+	Layout	Uitleg
+	Layout list	Uitleglys
+	Layout paper	Uitlegpapier
+	Layout {name}: {table}	Uitleg {name}: {table}
+	Layout:	Uitleg:
+	Layouts	Uitlegte
+	Leader	Verwysingslyn
+	Leaders Only	Slegs verwysingslyne
+	Leading	Reëlafstand
+	Left	Links
+	Left Diagonal	Links diagonaal
+	Left device button: zoom extents. Right device button: calibrate.	Linkertoestelknoppie: zoem omvang. Regtertoestelknoppie: kalibreer.
+	Left to Right	Links na regs
+	Left:	Links:
+	Legal	Legal
+	Length	Lengte
+	Length X	Lengte X
+	Length Y	Lengte Y
+	Length:	Lengte:
+	Lengthen	Verleng
+	Lens Flare	Lensgloed
+	Less	Minder
+	Letter	Letter
+	Level	Vlak
+	Level 1	Vlak 1
+	Level 2	Vlak 2
+	Level 3	Vlak 3
+	Level 4	Vlak 4
+	Levels	Vlakke
+	Levels…	Vlakke…
+	Libraries	Biblioteke
+	Library	Biblioteek
+	Light	Lig
+	Light Blue	Ligblou
+	Light Direction	Ligrigting
+	Light Gray	Liggrys
+	Light Intensity	Ligintensiteit
+	Light Theme	Ligte tema
+	Light Type	Ligtipe
+	Light Years	Ligjare
+	Light gray	Liggrys
+	Lighten	Maak ligter
+	Lighter Color	Ligter kleur
+	Lighting	Beligting
+	Lighting Effects	Beligtingseffekte
+	Lightness	Ligtheid
+	Limits	Limiete
+	Line	Lyn
+	Line delta	Lyndelta
+	Line spacing	Lynspasiëring
+	Linear	Lineêr
+	Linear Burn	Lineêre verdonkering
+	Linear Gradient	Lineêre kleurverloop
+	Linear Light	Lineêre lig
+	Lines	Lyne
+	Lines +/−	Lyne +/−
+	Lines added	Lyne bygevoeg
+	Lines deleted	Lyne geskrap
+	Lines of Command History	Reëls van opdraggeskiedenis
+	Linetype	Lyntipe
+	Linetype Scale	Lyntipeskaal
+	Linetype scale	Lyntipeskaal
+	Linetype...	Lyntipe...
+	Lineweight	Lyndikte
+	Lineweight...	Lyndikte...
+	Link	Skakel
+	Links	Skakels
+	List	Lys
+	List Blocks	Lys blokke
+	List Dimension Styles	Lys afmetingstyle
+	List Groups	Lys groepe
+	List Layer States	Lys laagtoestande
+	List Layouts	Lys uitlegte
+	List System Variables	Lys stelselveranderlikes
+	List Text Styles	Lys teksstyle
+	List View	Lysaansig
+	List Xdata	Lys XData
+	List view	Lysaansig
+	Load & Run LISP	Laai en voer LISP uit
+	Load .NET DLL / LISP Application (NETLOAD)...	Laai .NET-DLL / LISP-toepassing (NETLOAD)...
+	Load Application (NETLOAD)...	Laai toepassing (NETLOAD)...
+	Load Application...	Laai toepassing...
+	Load all	Laai alles
+	Load...	Laai...
+	Loaded	Gelaai
+	Loaded linetypes	Gelaaide lyntipes
+	Location	Ligging
+	Location:	Ligging:
+	Lock	Sluit
+	Lock Guides	Sluit hulplyne
+	Lock Layer	Sluit laag
+	Lock Slices	Sluit snye
+	Lock viewport	Sluit aansigpoort
+	Lock/Unlock	Sluit/Ontsluit
+	Locked	Gesluit
+	Loft	Loft
+	Long Lines	Lang lyne
+	Long Strokes	Lang hale
+	Longer click duration:	Langer klikduur:
+	Low	Laag
+	Ltscale	Ltscale
+	Luminance	Luminansie
+	Luminosity	Luminositeit
+	MIT OR Apache-2.0. Not affiliated with Autodesk, Inc.	MIT OR Apache-2.0. Nie geaffilieer met Autodesk, Inc. nie.
+	MODEL	MODEL
+	MText	Multiteks
+	Magenta	Magenta
+	Magic Wand Tool	Towerstafgereedskap
+	Magnification	Vergroting
+	Major line every	Hooflyn elke
+	Make Current	Maak huidig
+	Make Object's Layer Current	Maak objek se laag huidig
+	Make it a block of this drawing, keeping its layer names	Maak dit 'n blok van hierdie tekening en behou sy laagname
+	Make it a block of this drawing; its layers become NAME$0$LAYER	Maak dit 'n blok van hierdie tekening; sy lae word NAME$0$LAYER
+	Make...	Maak...
+	Margins	Kantlyne
+	Mask	Masker
+	Masks	Maskers
+	Match Layer	Pas laag by
+	Match Properties	Pas eienskappe by
+	Match case	Onderskei hoof- en kleinletters
+	Matte	Mat
+	Maximize	Maksimeer
+	Maximum	Maksimum
+	Measure	Meet
+	Measure Distance	Meet afstand
+	Measure Geometry	Meet geometrie
+	Median	Mediaan
+	Medium	Medium
+	Medium Dots	Medium kolletjies
+	Medium Gray	Medium grys
+	Medium Icons	Medium ikone
+	Medium Lines	Medium lyne
+	Merge	Voeg saam
+	Merge Cells	Voeg selle saam
+	Merge Layers	Voeg lae saam
+	Merged PRs	Saamgevoegde PR's
+	Mesh	Maas
+	Message:	Boodskap:
+	Metadata	Metadata
+	Meters	Meter
+	Method	Metode
+	Method:	Metode:
+	Metric (millimetres)	Metriek (millimeter)
+	Mezzotint	Mezzotint
+	Mezzotint…	Mezzotint…
+	Microinches	Mikroduim
+	Microns	Mikron
+	Mid Between 2 Points	Middel tussen 2 punte
+	Middle	Middel
+	Midpoint	Middelpunt
+	Midtones	Middeltone
+	Miles	Myl
+	Millimeters	Millimeter
+	Mils	Mil
+	Minimize	Minimeer
+	Minimum	Minimum
+	Mirror	Spieël
+	Missing	Ontbreek
+	Mobile	Mobiel
+	Mode	Modus
+	Mode:	Modus:
+	Model	Model
+	Model Space (in viewport)	Modelruimte (in aansigpoort)
+	Model Tab	Model-oortjie
+	Model background	Modelagtergrond
+	Modeling	Modellering
+	Models	Modelle
+	Modern	Modern
+	Modified	Gewysig
+	Modify	Wysig
+	Monitor RGB	Monitor-RGB
+	Mono	Mono
+	Monochrome	Monochroom
+	More	Meer
+	More than {n} aliases.	Meer as {n} aliasse.
+	More toolbar commands	Meer nutsbalkopdragte
+	Mosaic	Mosaïek
+	Mosaic Tiles	Mosaïekteëls
+	Motion	Beweging
+	Move	Skuif
+	Move Down	Skuif af
+	Move Panel	Skuif paneel
+	Move Up	Skuif op
+	Move row down	Skuif ry af
+	Move row up	Skuif ry op
+	Move sideways to pan; push/pull or twist to zoom.	Skuif sywaarts om te pan; druk/trek of draai om te zoem.
+	Move/Copy/Rotate	Skuif/Kopieer/Roteer
+	Multileader	Multiverwysingslyn
+	Multileader Style...	Multiverwysingslynstyl...
+	Multileader style	Multiverwysingslynstyl
+	Multiline	Multilyn
+	Multiline Style...	Multilynstyl...
+	Multiline Text	Multireëlteks
+	Multiline Text...	Multireëlteks...
+	Multiline text	Multireëlteks
+	Multiline...	Multilyn...
+	Multiple	Meervoudig
+	Multiple Insert	Meervoudige invoeging
+	Multiple Point	Meervoudige punt
+	Multiply	Vermenigvuldig
+	My	My
+	My properties: not available yet	My eienskappe: nog nie beskikbaar nie
+	N	N
+	NE Isometric	NO-isometries
+	NETLOAD .NET DLL loaded	NETLOAD .NET-DLL gelaai
+	NETLOAD error in	NETLOAD-fout in
+	NETLOAD failed to run cadcraft-nethost.exe	NETLOAD kon nie cadcraft-nethost.exe uitvoer nie
+	NTSC Colors	NTSC-kleure
+	NW Isometric	NW-isometries
+	Name	Naam
+	Name (A–Z)	Naam (A–Z)
+	Name:	Naam:
+	Named	Genoem
+	Named Viewports...	Genoemde aansigpoorte...
+	Named Views...	Genoemde aansigte...
+	Nanometers	Nanometer
+	Navigation	Navigasie
+	Navigator	Navigator
+	Nearest	Naaste
+	Needs Ctrl, Alt or a function key	Vereis Ctrl, Alt of 'n funksiesleutel
+	Neon Glow	Neongloed
+	Never	Nooit
+	New	Nuut
+	New (metric)	Nuut (metriek)
+	New AppID (e.g. CAD_XDATA)	Nuwe AppID (bv. CAD_XDATA)
+	New CTB	Nuwe CTB
+	New Document	Nuwe dokument
+	New Drawing	Nuwe tekening
+	New Drawing (⌘N)	Nuwe tekening (⌘N)
+	New Drawing...	Nuwe tekening...
+	New Group	Nuwe groep
+	New Guide	Nuwe hulplyn
+	New Layer	Nuwe laag
+	New Layer…	Nuwe laag…
+	New Layout	Nuwe uitleg
+	New STB	Nuwe STB
+	New Style…	Nuwe styl…
+	New Swatch…	Nuwe kleurmonster…
+	New VP Freeze	Nuwe AP-vries
+	New Viewports...	Nuwe aansigpoorte...
+	New Window	Nuwe venster
+	New Workspace	Nuwe werkruimte
+	New Workspace…	Nuwe werkruimte…
+	New and the first drawing at startup use these units unless a default template is set (QNEWTEMPLATE).	Nuwe en die eerste tekening by opstart gebruik hierdie eenhede tensy 'n versteksjabloon gestel is (QNEWTEMPLATE).
+	New block	Nuwe blok
+	New document	Nuwe dokument
+	New from Template	Nuut vanaf sjabloon
+	New from Template...	Nuut vanaf sjabloon...
+	New layout	Nuwe uitleg
+	New state name	Nuwe toestandnaam
+	New style	Nuwe styl
+	New…	Nuut…
+	Next	Volgende
+	Next Appearance Mode	Volgende voorkomsmodus
+	Next Change	Volgende verandering
+	Next Page	Volgende bladsy
+	Next page	Volgende bladsy
+	Next ▶	Volgende ▶
+	No	Nee
+	No Color	Geen kleur
+	No Dither	Geen rastering
+	No Document	Geen dokument
+	No Selection	Geen seleksie
+	No alias file loaded. REINIT replaces these aliases with a file's.	Geen aliaslêer gelaai nie. REINIT vervang hierdie aliasse met dié van 'n lêer.
+	No block matches the filter.	Geen blok pas by die filter nie.
+	No blocks defined in this drawing.	Geen blokke in hierdie tekening gedefinieer nie.
+	No contributor data was built into this copy.	Geen bydraerdata is in hierdie kopie ingebou nie.
+	No document	Geen dokument
+	No document open	Geen dokument oop nie
+	No external references are attached.	Geen eksterne verwysings is aangeheg nie.
+	No limit	Geen beperking
+	No matches.	Geen passings nie.
+	No matching commands	Geen passende opdragte nie
+	No model credits were built into this copy.	Geen modelkrediete is in hierdie kopie ingebou nie.
+	No object selected.	Geen objek gekies nie.
+	No objects selected	Geen objekte gekies nie
+	No objects selected and no command running:	Geen objekte gekies en geen opdrag loop nie:
+	No plot style tables.	Geen plotstyltabelle nie.
+	No recent files	Geen onlangse lêers nie
+	No results	Geen resultate nie
+	No saved layer states	Geen gestoorde laagtoestande nie
+	No selection	Geen seleksie
+	No supported 3D mouse found	Geen ondersteunde 3D-muis gevind nie
+	Node	Knoop
+	Noise	Ruis
+	Nonbreaking Space	Onbreekbare spasie
+	None	Geen
+	Normal	Normaal
+	Not Found	Nie gevind nie
+	Not a number or distance: {text}	Nie 'n getal of afstand nie: {text}
+	Not available	Nie beskikbaar nie
+	Not available yet	Nog nie beskikbaar nie
+	Not loaded	Nie gelaai nie
+	Nothing found	Niks gevind nie
+	Number	Nommer
+	Numbered list	Genommerde lys
+	OK	OK
+	Object	Objek
+	Object Snap	Objekvang
+	Object Snap (F3)	Objekvang (F3)
+	Object Snap On (F3)	Objekvang aan (F3)
+	Object Snap Tracking	Objekvang-nasporing
+	Object Snap Tracking (F11)	Objekvang-nasporing (F11)
+	Object Snap Tracking Settings	Instellings vir objekvang-nasporing
+	Object grouping	Objekgroepering
+	Object selection limit for display of grips	Objekkeuselimiet vir vertoon van grepe
+	Object snap aperture	Objekvang-opening
+	Object snap marker size	Objekvang-merkgrootte
+	Object type:	Objektipe:
+	Object {idx1}/{total} loaded ({kind} — {handle})	Objek {idx1}/{total} gelaai ({kind} — {handle})
+	Object: {kind}	Objek: {kind}
+	Objects	Objekte
+	Objects on locked layers	Objekte op gesluite lae
+	Objects selected and no command running:	Objekte gekies en geen opdrag loop nie:
+	Oblique	Skuins
+	Octagon	Agthoek
+	Odd Fields	Onewe velde
+	Odd pages only	Slegs onewe bladsye
+	Off	Af
+	Offline	Vanlyn
+	Offset	Verplasing
+	Offset:	Verplasing:
+	Omit	Laat weg
+	On	Aan
+	On/Off	Aan/Af
+	One of the Crafting Apps by the ArtCraft team and community.	Een van die Crafting-toepassings deur die ArtCraft-span en gemeenskap.
+	Only Web Colors	Slegs webkleure
+	Only in this drawing: {n}	Slegs in hierdie tekening: {n}
+	Only in {name}: {n}	Slegs in {name}: {n}
+	Only the first {n} are shown.	Slegs die eerste {n} word gewys.
+	Oops	Oeps
+	Opacity	Ondeursigtigheid
+	Opacity:	Ondeursigtigheid:
+	Open	Maak oop
+	Open (Read-Only)	Maak oop (Leesalleen)
+	Open (⌘O)	Maak oop (⌘O)
+	Open .lsp / .vb / .cs	Maak .lsp / .vb / .cs oop
+	Open Library...	Maak biblioteek oop...
+	Open NETLOAD Studio (VBAIDE)	Maak NETLOAD Studio oop (VBAIDE)
+	Open Recent	Maak onlangs oop
+	Open Sample Drawing	Maak voorbeeldtekening oop
+	Open Studio	Maak Studio oop
+	Open Xref	Maak Xref oop
+	Open a drawing first.	Maak eers 'n tekening oop.
+	Open and Save	Maak oop en stoor
+	Open in Block Editor	Maak oop in blokredigeerder
+	Open link	Maak skakel oop
+	Open sample drawing	Maak voorbeeldtekening oop
+	Open the full AutoLISP / VB.NET / C# & NETLOAD Studio	Maak die volledige AutoLISP / VB.NET / C# en NETLOAD Studio oop
+	Open visual XData Editor dialog	Maak visuele XData-redigeerderdialoog oop
+	Open visual XData Editor for selected object	Maak visuele XData-redigeerder vir gekose objek oop
+	Open...	Maak oop...
+	OpenType	OpenType
+	Open…	Maak oop…
+	Operator:	Operateur:
+	Opposite corner	Teenoorgestelde hoek
+	Optimized	Geoptimaliseer
+	Options	Opsies
+	Options...	Opsies...
+	Options…	Opsies…
+	Orange	Oranje
+	Orbit	Wentel
+	Ordinals	Ranggetalle
+	Ordinate	Ordinaat
+	Orientation	Oriëntasie
+	Orientation:	Oriëntasie:
+	Origin: {x}, {y}	Oorsprong: {x}, {y}
+	Original	Oorspronklik
+	Ortho (F8)	Orto (F8)
+	Ortho Mode	Ortomodus
+	Ortho Mode (F8)	Ortomodus (F8)
+	Osnap Settings...	OSNAP-instellings...
+	Other	Ander
+	Out	Uit
+	Outer	Buite
+	Outer Glow…	Buitenste gloed…
+	Outline	Buitelyn
+	Output	Afvoer
+	Output:	Afvoer:
+	Outside	Buite
+	Oval	Ovaal
+	Over-constrained	Oorbeperk
+	Overlap:	Oorvleueling:
+	Overlay	Oorleg
+	Overline	Bolyn
+	Override	Oorheersing
+	PAPER	PAPIER
+	PRs	PR's
+	Package…	Pakket…
+	Page	Bladsy
+	Page Setup Manager	Bladsyopstelling-bestuurder
+	Page Setup Manager...	Bladsyopstelling-bestuurder...
+	Page {page} of {pages}	Bladsy {page} van {pages}
+	Pages	Bladsye
+	Painting	Skilder
+	Pan	Pan
+	Pan Down	Pan af
+	Pan Left	Pan links
+	Pan Right	Pan regs
+	Pan Up	Pan op
+	Pan sensitivity	Pan-sensitiwiteit
+	Panel	Paneel
+	Panel Options…	Paneelopsies…
+	Panel menu	Paneelkieslys
+	Panels	Panele
+	Paper	Papier
+	Paper Space	Papierruimte
+	Paper size	Papiergrootte
+	Paragraph	Paragraaf
+	Paragraph Styles	Paragraafstyle
+	Parallel	Ewewydig
+	Parameters Manager	Parameterbestuurder
+	Parametric	Parametries
+	Parsecs	Parseks
+	Password	Wagwoord
+	Paste	Plak
+	Paste Special	Plak spesiaal
+	Paste as Block	Plak as blok
+	Paste to Command Line	Plak na opdragreël
+	Paste to Original Coordinates	Plak na oorspronklike koördinate
+	Patchwork	Lappieswerk
+	Path	Pad
+	Path Array	Padskikking
+	Path:	Pad:
+	Paths	Paaie
+	Pattern	Patroon
+	Pattern Type	Patroontipe
+	Pause	Pouseer
+	Pen	Pen
+	Pen Tool	Pengereedskap
+	Pencil	Potlood
+	Pencil Tool	Potloodgereedskap
+	Pentagon	Vyfhoek
+	Percent	Persent
+	Percentage	Persentasie
+	Performance	Werkverrigting
+	Perimeter	Omtrek
+	Perpendicular	Loodreg
+	Perspective	Perspektief
+	Photo	Foto
+	Photocopy	Fotokopie
+	Picas	Pikas
+	Pick point	Kies punt
+	Pickbox size	Kiesboksgrootte
+	Pin Light	Speldlig
+	Pink	Pienk
+	Pixel	Piksel
+	Pixelate	Pikseleer
+	Pixels	Piksels
+	Play	Speel
+	Plot	Plot
+	Plot (click: do not plot)	Plot (klik: moenie plot nie)
+	Plot Preview	Plotvoorskou
+	Plot Style Manager	Plotstylbestuurder
+	Plot Style Manager...	Plotstylbestuurder...
+	Plot Style...	Plotstyl...
+	Plot Styles...	Plotstyle...
+	Plot Window	Plotvenster
+	Plot area	Plotarea
+	Plot object lineweights	Plot objeklyndiktes
+	Plot offset	Plotverplasing
+	Plot style	Plotstyl
+	Plot style attached to	Plotstyl gekoppel aan
+	Plot style table	Plotstyltabel
+	Plot table type	Plottabeltipe
+	Plot transparency	Plot deursigtigheid
+	Plotter Manager	Plotterbestuurder
+	Plotter Manager...	Plotterbestuurder...
+	Plug-ins	Inproppe
+	Plugin Commands	Inprop-opdragte
+	Plugins	Inproppe
+	Plus/minus	Plus/minus
+	Point	Punt
+	Point Filters	Puntfilters
+	Point Style...	Puntstyl...
+	Pointillize	Pointilleer
+	Pointillize…	Pointilleer…
+	Points	Punte
+	Polar (distance < angle)	Polêr (afstand < hoek)
+	Polar Array	Polêre skikking
+	Polar Tracking	Polêre nasporing
+	Polar Tracking (F10)	Polêre nasporing (F10)
+	Polar Tracking On (F10)	Polêre nasporing aan (F10)
+	Polar angle measurement	Polêre hoekmeting
+	Polar distance	Polêre afstand
+	Polar: {distance} < {angle}°	Polêr: {distance} < {angle}°
+	PolarSnap	Polêre vang
+	Polygon	Veelhoek
+	Polygon Tool	Veelhoekgereedskap
+	Polygonal	Veelhoekig
+	Polygonal Viewport	Veelhoekige aansigpoort
+	Polyline	Polilyn
+	Polyline Edit	Redigeer polilyn
+	Portrait	Portret
+	Portuguese	Portugees
+	Position	Posisie
+	Position X	Posisie X
+	Position Y	Posisie Y
+	Position Z	Posisie Z
+	Position:	Posisie:
+	Postcard	Poskaart
+	Poster	Plakkaat
+	Poster Edges	Plakkaatrande
+	Posterization	Plakkaatvorming
+	Posterize	Posteriseer
+	Precision	Presisie
+	Preferences	Voorkeure
+	Preferences…	Voorkeure…
+	Prefix	Voorvoegsel
+	Preserve	Behou
+	Preserve Luminosity	Behou luminositeit
+	Preset	Voorinstelling
+	Preset Manager	Voorinstellingbestuurder
+	Preset:	Voorinstelling:
+	Presets	Voorinstellings
+	Presets:	Voorinstellings:
+	Press keys…	Druk sleutels…
+	Press the keys	Druk die sleutels
+	Pressure	Druk
+	Preview	Voorskou
+	Previous	Vorige
+	Previous Change	Vorige verandering
+	Previous Layer	Vorige laag
+	Previous Page	Vorige bladsy
+	Previous page	Vorige bladsy
+	Primitives	Primitiewe
+	Print	Druk
+	Print...	Druk...
+	Printer	Drukker
+	Printer/plotter	Drukker/plotter
+	Printer:	Drukker:
+	Printing	Drukwerk
+	Print…	Druk…
+	Profile	Profiel
+	Profiles	Profiele
+	Progressive	Progressief
+	Proof Setup	Proefopstelling
+	Properties	Eienskappe
+	Properties Inspector	Eienskappe-inspekteur
+	Properties:	Eienskappe:
+	Property / Key ⇔	Eienskap / Sleutel ⇔
+	Protect	Beskerm
+	Proxy	Proksie
+	Public Domain	Publieke domein
+	Punctuation	Leestekens
+	Purge	Suiwer
+	Purple	Pers
+	Pyramid	Piramide
+	Quadrant	Kwadrant
+	Quality	Gehalte
+	Query Entities	Navraag oor entiteite
+	Query Texts	Navraag oor tekste
+	Quick	Vinnig
+	Quick Actions	Vinnige aksies
+	Quick Dimension	Kitsafmeting
+	Quick Expression	Vinnige uitdrukking
+	Quick Properties	Kitseienskappe
+	Quick Select	Kitskeuse
+	Quick Select Properties	Kitskeuse-eienskappe
+	Quick Select...	Kitskeuse...
+	QuickCalc	Kitsrekenaar
+	QuickCalc Pick	Kitsrekenaar-keuse
+	Quit CADCraft	Sluit CADCraft af
+	RGB	RGB
+	RGB Color	RGB-kleur
+	RGB:	RGB:
+	Radial	Radiaal
+	Radial Blur	Radiale vervaging
+	Radial Blur…	Radiale vervaging…
+	Radial Gradient	Radiale kleurverloop
+	Radians	Radiale
+	Radius	Radius
+	Radius:	Radius:
+	Random	Lukraak
+	Range	Reeks
+	Range:	Reeks:
+	Raster Image	Rasterbeeld
+	Raster Image Reference...	Rasterbeeld-verwysing...
+	Raster Images	Rasterbeelde
+	Rasterize	Rasteriseer
+	Ratio	Verhouding
+	Raw Value (Selectable & Editable) ⇔	Rou waarde (Kiesbaar en wysigbaar) ⇔
+	Ray	Straal
+	Rays	Strale
+	Read the library again	Lees die biblioteek weer in
+	Read-only	Leesalleen
+	Reading the library...	Lees die biblioteek in...
+	Ready	Gereed
+	Ready — click '🎯 Select Next Object' or '◀ Previous / Next ▶' to switch objects.	Gereed — klik '🎯 Kies volgende objek' of '◀ Vorige / Volgende ▶' om van objek te wissel.
+	Ready. Open a .dll (.NET VB.NET/C#) or .lsp (AutoLISP) file via NETLOAD.	Gereed. Maak 'n .dll- (.NET VB.NET/C#) of .lsp-lêer (AutoLISP) via NETLOAD oop.
+	Real name	Regte naam
+	Realtime	Intyds
+	Reassociate Dimensions	Herkoppel afmetings
+	Recalculate Table Formulas	Herbereken tabelformules
+	Recent	Onlangs
+	Recent Colors	Onlangse kleure
+	Recent Commands	Onlangse opdragte
+	Recent Files	Onlangse lêers
+	Recent Input	Onlangse invoer
+	Recover	Herstel
+	Recover...	Herstel...
+	Rectangle	Reghoek
+	Rectangle Tool	Reghoekgereedskap
+	Rectangular	Reghoekig
+	Rectangular Array	Reghoekige skikking
+	Rectangular snap	Reghoekige vang
+	Red	Rooi
+	Redo	Herdoen
+	Redo (⇧⌘Z)	Herdoen (⇧⌘Z)
+	Redraw	Herteken
+	Reduce Noise	Verminder ruis
+	Reference Manager	Verwysingsbestuurder
+	Reference Name	Verwysingsnaam
+	References: {n}	Verwysings: {n}
+	Refine	Verfyn
+	Reflected	Weerspieël
+	Refresh	Verfris
+	Regen	Regenereer
+	Regen All	Regenereer alles
+	Region	Streek
+	Region/Mass Properties	Streek-/massa-eienskappe
+	Registered commands	Geregistreerde opdragte
+	Regular	Gewoon
+	Reinitialize	Herinisialiseer
+	Relative	Relatief
+	Relative Colorimetric	Relatief kolorimetries
+	Relative to last segment	Relatief tot laaste segment
+	Relaxed	Ontspanne
+	Release the 3D mouse to calibrate its resting position	Laat die 3D-muis los om sy rusposisie te kalibreer
+	Relief	Reliëf
+	Reload	Herlaai
+	Reload All	Herlaai alles
+	Remove	Verwyder
+	Remove Background	Verwyder agtergrond
+	Remove Leader	Verwyder verwysingslyn
+	Remove Vertex	Verwyder hoekpunt
+	Remove from favorites	Verwyder uit gunstelinge
+	Remove from the list	Verwyder uit die lys
+	Remove the viewport override	Verwyder die aansigpoort-oorheersing
+	Remove this Application and its XData from the entity	Verwyder hierdie toepassing en sy XData van die entiteit
+	Removed from Startup Suite (Auto-Load)	Uit Opstartstel verwyder (Outo-laai)
+	Rename	Hernoem
+	Rename Dimension Style	Hernoem afmetingstyl
+	Rename Group…	Hernoem groep…
+	Rename Layer	Hernoem laag
+	Rename Layer State	Hernoem laagtoestand
+	Rename Layout	Hernoem uitleg
+	Rename Style	Hernoem styl
+	Rename Text Style	Hernoem teksstyl
+	Rename...	Hernoem...
+	Rename…	Hernoem…
+	Repeat	Herhaal
+	Repeat Placement	Herhaal plasing
+	Repeat last command	Herhaal laaste opdrag
+	Repeat {command}	Herhaal {command}
+	Replace	Vervang
+	Replace All	Vervang alles
+	Replace Block...	Vervang blok...
+	Replace with:	Vervang met:
+	Replace:	Vervang:
+	Replacement text	Vervangingsteks
+	Replaces the shortcut of {commands}	Vervang die kortpad van {commands}
+	Reply	Antwoord
+	Report	Verslag
+	Report an Issue…	Rapporteer 'n probleem…
+	Requires a point (x,y, @dx,dy or @d<a).	Vereis 'n punt (x,y, @dx,dy of @d<a).
+	Reselect	Herkies
+	Reset	Stel terug
+	Reset Palettes	Stel palette terug
+	Reset Panel Layout	Stel paneeluitleg terug
+	Reset Preferences	Stel voorkeure terug
+	Reset keeps the interface language.	Terugstelling behou die koppelvlaktaal.
+	Reset to Defaults	Stel terug na verstekwaardes
+	Reset…	Stel terug…
+	Resize panel window	Verander grootte van paneelvenster
+	Resize panels	Verander grootte van panele
+	Resolution	Resolusie
+	Resolution:	Resolusie:
+	Restore	Herstel
+	Restore Layer State	Herstel laagtoestand
+	Result	Resultaat
+	Results	Resultate
+	Resume	Hervat
+	Reveal in Finder	Wys in Finder
+	Reverse	Keer om
+	Reverse the order	Keer die volgorde om
+	Reverse zoom direction	Keer zoemrigting om
+	Revert	Keer terug
+	Review	Hersien
+	Revision Cloud	Hersieningswolk
+	Revolve	Omwentel
+	Right	Regs
+	Right Diagonal	Regterdiagonaal
+	Right-Click Customization	Regsklik-aanpassing
+	Right-Click Customization...	Regsklik-aanpassing...
+	Right:	Regs:
+	Rotate	Roteer
+	Rotate:	Roteer:
+	Rotation	Rotasie
+	Rotation:	Rotasie:
+	Rounded Rectangle	Afgeronde reghoek
+	Roundness	Rondheid
+	Roundness:	Rondheid:
+	Routine started	Roetine het begin
+	Routine started from	Roetine begin vanaf
+	Rows	Rye
+	Ruler	Liniaal
+	Rulers	Liniale
+	Rulers & Grids	Liniale en roosters
+	Run .NET command	Voer .NET-opdrag uit
+	Run Script...	Voer skrip uit...
+	Run command	Voer opdrag uit
+	Russian	Russies
+	S	S
+	SE Isometric	SO-isometries
+	SVG drawings (SVG, SVGZ)	SVG-tekeninge (SVG, SVGZ)
+	SW Isometric	SW-isometries
+	Sample Size	Monstergrootte
+	Sample output	Voorbeelduitvoer
+	Sandstone	Sandsteen
+	Saturation	Versadiging
+	Save	Stoor
+	Save (⌘S)	Stoor (⌘S)
+	Save Anyway	Stoor in elk geval
+	Save As	Stoor as
+	Save As...	Stoor as...
+	Save As…	Stoor as…
+	Save Block	Stoor blok
+	Save Block As	Stoor blok as
+	Save Layer State	Stoor laagtoestand
+	Save Layout as Template	Stoor uitleg as sjabloon
+	Save Preset…	Stoor voorinstelling…
+	Save Reference Edits	Stoor verwysingswysigings
+	Save Selection	Stoor seleksie
+	Save Selection…	Stoor seleksie…
+	Save State	Stoor toestand
+	Save a Copy	Stoor 'n kopie
+	Save a Copy…	Stoor 'n kopie…
+	Save alias	Stoor alias
+	Save any changes and directly pick the next object in the drawing	Stoor enige wysigings en kies direk die volgende objek in die tekening
+	Save as PDF	Stoor as PDF
+	Save as Template	Stoor as sjabloon
+	Save as Template…	Stoor as sjabloon…
+	Save cancelled: {path} was not changed.	Stoor gekanselleer: {path} is nie gewysig nie.
+	Save changes to block "{name}"?	Stoor veranderinge aan blok "{name}"?
+	Save changes to {name}?	Stoor veranderinge aan {name}?
+	Save new drawings as	Stoor nuwe tekeninge as
+	Save the current source code in the editor to disk	Stoor die huidige bronkode in die redigeerder op skyf
+	Saved	Gestoor
+	Saved Path	Gestoorde pad
+	Saved to	Gestoor na
+	Save…	Stoor…
+	Saving {name} will remove content	Om {name} te stoor sal inhoud verwyder
+	Scale	Skaal
+	Scale List...	Skaallys...
+	Scale:	Skaal:
+	Scaling	Skalering
+	Scientific	Wetenskaplik
+	Scratch Disks	Werkskywe
+	Scratch Disks…	Werkskywe…
+	Screen	Skerm
+	Screen Mode	Skermmodus
+	Screen magnifiers, screen readers and recorders follow the system cursor.	Skermvergroters, skermlesers en opnemers volg die stelselwyser.
+	Screening	Skerming
+	Scripts	Skripte
+	Search	Soek
+	Search for layer	Soek vir laag
+	Search for parameter	Soek vir parameter
+	Search for pattern	Soek vir patroon
+	Search key or value (e.g. THEMA, DIEPTE)...	Soek sleutel of waarde (bv. THEMA, DIEPTE)...
+	Searches the current space.	Deursoek die huidige ruimte.
+	Second and next points:	Tweede en volgende punte:
+	Security	Sekuriteit
+	Segments	Segmente
+	Select	Kies
+	Select 2D polyline	Kies 2D-polilyn
+	Select All	Kies alles
+	Select Objects	Kies objekte
+	Select Similar	Kies soortgelyke
+	Select a 2D polyline.	Kies 'n 2D-polilyn.
+	Select a block reference.	Kies 'n blokverwysing.
+	Select a block.	Kies 'n blok.
+	Select a circle or arc.	Kies 'n sirkel of boog.
+	Select a closed polyline	Kies 'n geslote polilyn
+	Select a closed polyline, circle, ellipse or closed spline.	Kies 'n geslote polilyn, sirkel, ellips of geslote spline.
+	Select a closed polyline.	Kies 'n geslote polilyn.
+	Select a curve as the path.	Kies 'n kromme as die pad.
+	Select a dimension constraint type	Kies 'n tipe afmetingsbeperking
+	Select a line object	Kies 'n lynobjek
+	Select a line object.	Kies 'n lynobjek.
+	Select a line or an arc.	Kies 'n lyn of 'n boog.
+	Select a line or polyline segment	Kies 'n lyn- of polilynsegment
+	Select a line, arc or open polyline.	Kies 'n lyn, boog of oop polilyn.
+	Select a line, arc, circle, polyline, ellipse or spline as the path.	Kies 'n lyn, boog, sirkel, polilyn, ellips of spline as die pad.
+	Select a line, circle, arc or polyline segment.	Kies 'n lyn, sirkel, boog of polilynsegment.
+	Select a line.	Kies 'n lyn.
+	Select a polyline.	Kies 'n polilyn.
+	Select a text, mtext, attribute definition or dimension.	Kies 'n teks, multiteks, kenmerkdefinisie of afmeting.
+	Select an annotation object	Kies 'n aantekeningobjek
+	Select an arc or circle	Kies 'n boog of sirkel
+	Select an arc.	Kies 'n boog.
+	Select an object	Kies 'n objek
+	Select an object to change	Kies 'n objek om te wysig
+	Select an object to change or	Kies 'n objek om te wysig of
+	Select an object to measure	Kies 'n objek om te meet
+	Select an object to measure or	Kies 'n objek om te meet of
+	Select an object.	Kies 'n objek.
+	Select an open curve.	Kies 'n oop kromme.
+	Select an open line, arc, polyline, ellipse arc or spline.	Kies 'n oop lyn, boog, polilyn, ellipsboog of spline.
+	Select and load a .lsp, .dll, .vb, or .cs file from disk	Kies en laai 'n .lsp-, .dll-, .vb- of .cs-lêer vanaf skyf
+	Select arc or circle	Kies boog of sirkel
+	Select arc or polyline arc segment	Kies boog of polilyn-boogsegment
+	Select arc style	Kies boogstyl
+	Select arc, circle, line	Kies boog, sirkel, lyn
+	Select at least two objects to join.	Kies ten minste twee objekte om saam te las.
+	Select boundaries to remove	Kies grense om te verwyder
+	Select circle or arc to add center mark	Kies sirkel of boog om sentermerk by te voeg
+	Select closed objects (regions, closed polylines, circles).	Kies geslote objekte (streke, geslote polilyne, sirkels).
+	Select first line	Kies eerste lyn
+	Select first line or arc	Kies eerste lyn of boog
+	Select first object	Kies eerste objek
+	Select first object or	Kies eerste objek of
+	Select first point	Kies eerste punt
+	Select nested objects to copy	Kies geneste objekte om te kopieer
+	Select nested objects to copy or	Kies geneste objekte om te kopieer of
+	Select object	Kies objek
+	Select object to dimension	Kies objek vir afmeting
+	Select object to divide	Kies objek om te verdeel
+	Select object to extend or shift-select to trim	Kies objek om te verleng of Shift-kies om af te sny
+	Select object to measure	Kies objek om te meet
+	Select object to offset	Kies objek om te verplaas
+	Select object to trim or shift-select to extend	Kies objek om af te sny of Shift-kies om te verleng
+	Select objects	Kies objekte
+	Select objects (crossing window first corner)	Kies objekte (eerste hoek van kruisvenster)
+	Select objects first, then choose a command	Kies eers objekte, kies dan 'n opdrag
+	Select objects to array.	Kies objekte vir skikking.
+	Select objects to stretch by crossing-window or crossing-polygon...	Kies objekte om te rek met 'n kruisvenster of kruisveelhoek...
+	Select objects:	Kies objekte:
+	Select one polyline (Multiple is available through the JSON form).	Kies een polilyn (Meervoudig is beskikbaar via die JSON-vorm).
+	Select path curve	Kies padkromme
+	Select point or object	Kies punt of objek
+	Select polyline	Kies polilyn
+	Select polyline or	Kies polilyn of
+	Select second line	Kies tweede lyn
+	Select second line or shift-select to apply corner	Kies tweede lyn of Shift-kies om hoek toe te pas
+	Select second object	Kies tweede objek
+	Select second object or shift-select to apply corner	Kies tweede objek of Shift-kies om hoek toe te pas
+	Select second point	Kies tweede punt
+	Select spline	Kies spline
+	Select symmetry line	Kies simmetrielyn
+	Select two points	Kies twee punte
+	Select using two clicks only	Kies met slegs twee klikke
+	Select:	Kies:
+	Selected pages	Gekose bladsye
+	Selection	Seleksie
+	Selection Area Effect	Keuse-area-effek
+	Selection Cycling	Keusesiklus
+	Selection Preview Filter	Keusevoorskou-filter
+	Selection Tool	Seleksiegereedskap
+	Selection area opacity:	Ondeursigtigheid van keuse-area:
+	Selection canceled — previous object kept.	Keuse gekanselleer — vorige objek behou.
+	Selection effect color	Kleur van keuse-effek
+	Selection modes	Keusemodusse
+	Selection preview	Keusevoorskou
+	Selective	Selektief
+	Send Backward	Stuur agtertoe
+	Send Hatches to Back	Stuur arserings na agter
+	Send Under Objects	Stuur onder objekte
+	Send to Back	Stuur heel agtertoe
+	Sensitivity	Sensitiwiteit
+	Sent to {printer}	Gestuur na {printer}
+	Services	Dienste
+	Set	Stel
+	Set Current	Stel as huidig
+	Set Current Dimension Style	Stel huidige afmetingstyl
+	Set Current Text Style	Stel huidige teksstyl
+	Set Current Viewport	Stel huidige aansigpoort
+	Set Dynamic Property	Stel dinamiese eienskap
+	Set Layer Properties	Stel laageienskappe
+	Set Properties	Stel eienskappe
+	Set Table Cell	Stel tabelsel
+	Set Table Cell Style	Stel tabelselstyl
+	Set Variable	Stel veranderlike
+	Set View	Stel aansig
+	Set as Default	Stel as verstek
+	Set:	Stel:
+	Settings	Instellings
+	Settings...	Instellings...
+	Settings:	Instellings:
+	Settings…	Instellings…
+	Shadow	Skaduwee
+	Shadows	Skaduwees
+	Shape	Vorm
+	Shape Effects	Vormeffekte
+	Shape:	Vorm:
+	Shapes	Vorms
+	Share	Deel
+	Sharpen	Verskerp
+	Sharpness	Skerpte
+	Sheet Books to PDF...	Bladboeke na PDF...
+	Shift	Shift
+	Short Lines	Kort lyne
+	Short Strokes	Kort hale
+	Shortcut	Kortpad
+	Shortcut Menu	Kortpadkieslys
+	Shortcut Menu: always enabled	Kortpadkieslys: altyd geaktiveer
+	Shortcut Menu: enabled when command options are present	Kortpadkieslys: geaktiveer wanneer opdragopsies teenwoordig is
+	Shortcuts	Kortpaaie
+	Show	Wys
+	Show All	Wys alles
+	Show All Constraint Bars	Wys alle beperkingsbalke
+	Show All Dynamic Dimensions	Wys alle dinamiese afmetings
+	Show Annotative Objects	Wys annotatiewe objekte
+	Show Floating Command Menu	Wys swewende opdragkieslys
+	Show Grid	Wys rooster
+	Show Guides	Wys hulplyne
+	Show Layer List	Wys laaglys
+	Show Mask	Wys masker
+	Show Mesh	Wys maas
+	Show Quick Properties for selected objects	Wys kitseienskappe vir gekose objekte
+	Show Rulers	Wys liniale
+	Show System Cursor	Wys stelselwyser
+	Show Tool Tips	Wys gereedskapwenke
+	Show and hide the tools of this category	Wys en versteek die gereedskap van hierdie kategorie
+	Show command prompting near the crosshairs	Wys opdragaanwysings naby die kruishare
+	Show grips	Wys grepe
+	Show in Folder	Wys in gids
+	Show in Tool Sets	Wys in gereedskapstelle
+	Show rulers	Wys liniale
+	Show/Hide Lineweight	Wys/versteek lyndikte
+	Show/Hide Transparency	Wys/versteek deursigtigheid
+	Show:	Wys:
+	Sides:	Sye:
+	Simplify	Vereenvoudig
+	Single Line Text	Enkellynteks
+	Single Point	Enkelpunt
+	Single...	Enkel...
+	Size	Grootte
+	Size:	Grootte:
+	Sketch	Skets
+	Skew	Skuinsdruk
+	Slice	Sny
+	Slice Options	Snyopsies
+	Slice Options…	Snyopsies…
+	Slice Tool	Snygereedskap
+	Slices	Snye
+	Small	Klein
+	Small Caps	Klein hoofletters
+	Small Icons	Klein ikone
+	Smart Blur	Slim vervaging
+	Smart Blur…	Slim vervaging…
+	Smart Guides	Slim hulplyne
+	Smart Key=Value Columns	Slim Sleutel=Waarde-kolomme
+	Smart quotes	Slim aanhalingstekens
+	Smooth	Glad
+	Smoothness	Gladheid
+	Snap	Vang
+	Snap Mode	Vangmodus
+	Snap Mode (F9)	Vangmodus (F9)
+	Snap On (F9)	Vang aan (F9)
+	Snap Overrides	Vangoorheersings
+	Snap X spacing	Vang X-spasiëring
+	Snap and Grid	Vang en rooster
+	Snap to Grid	Klamp aan rooster
+	Snap type	Vangtipe
+	Snap, grid, polar tracking and Dynamic Input:	Vang, rooster, polêre nasporing en dinamiese invoer:
+	Soft	Sag
+	Soft Light	Sagte lig
+	Soften	Versag
+	Softness	Sagtheid
+	Solarize	Solariseer
+	Solid	Solied
+	Solid Editing	Soliedredigering
+	Sort	Sorteer
+	Sort by	Sorteer volgens
+	Source	Bron
+	Source code on GitHub	Bronkode op GitHub
+	Spaces	Spasies
+	Spacing	Spasiëring
+	Spacing:	Spasiëring:
+	Spanish	Spaans
+	Spatter	Spatsels
+	Special	Spesiaal
+	Specified origin	Gespesifiseerde oorsprong
+	Specify a point	Spesifiseer 'n punt
+	Specify a scale for the hatch pattern	Spesifiseer 'n skaal vir die arseringspatroon
+	Specify a second extension line origin	Spesifiseer 'n tweede verlengingslyn-oorsprong
+	Specify an angle for the hatch pattern	Spesifiseer 'n hoek vir die arseringspatroon
+	Specify angle end point	Spesifiseer hoekeindpunt
+	Specify angle of dimension line	Spesifiseer hoek van afmetingslyn
+	Specify angle of dimension text	Spesifiseer hoek van afmetingsteks
+	Specify angle start point	Spesifiseer hoekbeginpunt
+	Specify angle vertex	Spesifiseer hoekpunt van hoek
+	Specify angle vertex point	Spesifiseer hoekpunt van hoek
+	Specify arc length dimension location	Spesifiseer ligging van booglengte-afmeting
+	Specify axis endpoint of ellipse	Spesifiseer aseindpunt van ellips
+	Specify base diameter	Spesifiseer basisdeursnee
+	Specify base point	Spesifiseer basispunt
+	Specify base point or	Spesifiseer basispunt of
+	Specify base point or displacement (drag with the middle mouse button for realtime pan)	Spesifiseer basispunt of verplasing (sleep met die middelste muisknoppie vir intydse pan)
+	Specify base radius	Spesifiseer basisradius
+	Specify base radius or	Spesifiseer basisradius of
+	Specify center of donut	Spesifiseer senter van ring
+	Specify center of ellipse	Spesifiseer senter van ellips
+	Specify center of polygon	Spesifiseer senter van veelhoek
+	Specify center point for circle	Spesifiseer senterpunt vir sirkel
+	Specify center point of arc	Spesifiseer senterpunt van boog
+	Specify center point of array	Spesifiseer senterpunt van skikking
+	Specify center point of base	Spesifiseer senterpunt van basis
+	Specify corner of viewport	Spesifiseer hoek van aansigpoort
+	Specify corner of window, enter a scale factor (nX or nXP)	Spesifiseer hoek van venster, voer 'n skaalfaktor in (nX of nXP)
+	Specify diameter of circle	Spesifiseer deursnee van sirkel
+	Specify dimension arc line location	Spesifiseer ligging van afmetingsbooglyn
+	Specify dimension line location	Spesifiseer ligging van afmetingslyn
+	Specify distance between turns	Spesifiseer afstand tussen draaie
+	Specify distance to other axis	Spesifiseer afstand na ander as
+	Specify end angle	Spesifiseer eindhoek
+	Specify end point of arc	Spesifiseer eindpunt van boog
+	Specify end point of arc (hold Ctrl to switch direction)	Spesifiseer eindpunt van boog (hou Ctrl in om rigting om te skakel)
+	Specify ending width	Spesifiseer eindbreedte
+	Specify ending width for next segment	Spesifiseer eindbreedte vir volgende segment
+	Specify endpoint of arc	Spesifiseer eindpunt van boog
+	Specify endpoint of axis	Spesifiseer eindpunt van as
+	Specify endpoint of line	Spesifiseer eindpunt van lyn
+	Specify feature location	Spesifiseer kenmerkligging
+	Specify fillet radius	Spesifiseer afrondingsradius
+	Specify fillet radius for rectangles	Spesifiseer afrondingsradius vir reghoeke
+	Specify first angle endpoint	Spesifiseer eerste hoekeindpunt
+	Specify first chamfer distance	Spesifiseer eerste afskuinsingsafstand
+	Specify first chamfer distance for rectangles	Spesifiseer eerste afskuinsingsafstand vir reghoeke
+	Specify first constraint point	Spesifiseer eerste beperkingspunt
+	Specify first corner	Spesifiseer eerste hoek
+	Specify first corner point	Spesifiseer eerste hoekpunt
+	Specify first destination point	Spesifiseer eerste bestemmingspunt
+	Specify first end point of circle's diameter	Spesifiseer eerste eindpunt van sirkel se deursnee
+	Specify first endpoint of edge	Spesifiseer eerste eindpunt van rand
+	Specify first extension line origin	Spesifiseer eerste verlengingslyn-oorsprong
+	Specify first point	Spesifiseer eerste punt
+	Specify first point of mirror line	Spesifiseer eerste punt van spieëllyn
+	Specify first point on circle	Spesifiseer eerste punt op sirkel
+	Specify first point on circle: _tan to	Spesifiseer eerste punt op sirkel: _tan aan
+	Specify first source point	Spesifiseer eerste bronpunt
+	Specify height	Spesifiseer hoogte
+	Specify helix height	Spesifiseer helikshoogte
+	Specify helix height or	Spesifiseer helikshoogte of
+	Specify included angle	Spesifiseer ingeslote hoek
+	Specify insertion base point	Spesifiseer invoeg-basispunt
+	Specify insertion point	Spesifiseer invoegpunt
+	Specify inside diameter of donut	Spesifiseer binnedeursnee van ring
+	Specify leader arrowhead location	Spesifiseer ligging van verwysingslyn-pylpunt
+	Specify leader endpoint	Spesifiseer eindpunt van verwysingslyn
+	Specify leader landing location	Spesifiseer landingsligging van verwysingslyn
+	Specify length for rectangles	Spesifiseer lengte vir reghoeke
+	Specify length of chord	Spesifiseer lengte van koord
+	Specify length of segment	Spesifiseer lengte van segment
+	Specify line width for rectangles	Spesifiseer lynbreedte vir reghoeke
+	Specify location for new vertex	Spesifiseer ligging vir nuwe hoekpunt
+	Specify minimum length of arc	Spesifiseer minimum lengte van boog
+	Specify new end point	Spesifiseer nuwe eindpunt
+	Specify new location for marked vertex	Spesifiseer nuwe ligging vir gemerkte hoekpunt
+	Specify new width for all segments	Spesifiseer nuwe breedte vir alle segmente
+	Specify next point	Spesifiseer volgende punt
+	Specify offset distance	Spesifiseer verplasingsafstand
+	Specify offset distance or	Spesifiseer verplasingsafstand of
+	Specify opposite corner	Spesifiseer teenoorgestelde hoek
+	Specify other corner point	Spesifiseer ander hoekpunt
+	Specify other endpoint of axis	Spesifiseer ander eindpunt van as
+	Specify outside diameter of donut	Spesifiseer buitedeursnee van ring
+	Specify point	Spesifiseer punt
+	Specify point on object for first tangent of circle	Spesifiseer punt op objek vir eerste raaklyn van sirkel
+	Specify point on object for second tangent of circle	Spesifiseer punt op objek vir tweede raaklyn van sirkel
+	Specify point on side to offset	Spesifiseer punt aan kant om te verplaas
+	Specify radius of arc	Spesifiseer radius van boog
+	Specify radius of circle	Spesifiseer radius van sirkel
+	Specify rotation angle	Spesifiseer rotasiehoek
+	Specify rotation angle of text	Spesifiseer rotasiehoek van teks
+	Specify rotation angle or	Spesifiseer rotasiehoek of
+	Specify scale factor	Spesifiseer skaalfaktor
+	Specify second angle endpoint	Spesifiseer tweede hoekeindpunt
+	Specify second break point	Spesifiseer tweede breekpunt
+	Specify second chamfer distance for rectangles	Spesifiseer tweede afskuinsingsafstand vir reghoeke
+	Specify second constraint point	Spesifiseer tweede beperkingspunt
+	Specify second destination point	Spesifiseer tweede bestemmingspunt
+	Specify second end point of circle's diameter	Spesifiseer tweede eindpunt van sirkel se deursnee
+	Specify second endpoint of edge	Spesifiseer tweede eindpunt van rand
+	Specify second extension line origin	Spesifiseer tweede verlengingslyn-oorsprong
+	Specify second point	Spesifiseer tweede punt
+	Specify second point of arc	Spesifiseer tweede punt van boog
+	Specify second point of mirror line	Spesifiseer tweede punt van spieëllyn
+	Specify second point on circle	Spesifiseer tweede punt op sirkel
+	Specify second point on circle: _tan to	Spesifiseer tweede punt op sirkel: _tan aan
+	Specify second point or <use first point as displacement>	Spesifiseer tweede punt of <gebruik eerste punt as verplasing>
+	Specify second source point	Spesifiseer tweede bronpunt
+	Specify side to offset	Spesifiseer kant om te verplaas
+	Specify start angle	Spesifiseer beginhoek
+	Specify start point	Spesifiseer beginpunt
+	Specify start point of arc	Spesifiseer beginpunt van boog
+	Specify start point of polyline	Spesifiseer beginpunt van polilyn
+	Specify start point of text	Spesifiseer beginpunt van teks
+	Specify starting width	Spesifiseer beginbreedte
+	Specify starting width for next segment	Spesifiseer beginbreedte vir volgende segment
+	Specify tangent direction for the start point of arc	Spesifiseer raaklynrigting vir die beginpunt van boog
+	Specify the elevation for rectangles	Spesifiseer die hoogtepeil vir reghoeke
+	Specify thickness for rectangles	Spesifiseer dikte vir reghoeke
+	Specify third point on circle	Spesifiseer derde punt op sirkel
+	Specify third point on circle: _tan to	Spesifiseer derde punt op sirkel: _tan aan
+	Specify third source point or <continue>	Spesifiseer derde bronpunt of <gaan voort>
+	Specify through point	Spesifiseer deurpunt
+	Specify top diameter	Spesifiseer bodeursnee
+	Specify top radius	Spesifiseer boradius
+	Specify top radius or	Spesifiseer boradius of
+	Specify total angle	Spesifiseer totale hoek
+	Specify total length	Spesifiseer totale lengte
+	Specify total length or	Spesifiseer totale lengte of
+	Specify width for rectangles	Spesifiseer breedte vir reghoeke
+	Speckle	Spikkel
+	Speed	Spoed
+	Spelling	Spelling
+	Sphere	Sfeer
+	Spherical	Sferies
+	Spherize	Sferiseer
+	Spline	Spline
+	Spline Edit	Redigeer spline
+	Split	Verdeel
+	Split 'KEY=VALUE' or 'Key: Value' into separate editable Key and Value fields	Verdeel 'SLEUTEL=WAARDE' of 'Sleutel: Waarde' in aparte wysigbare Sleutel- en Waarde-velde
+	Spot Color	Steunkleur
+	Spray Radius	Spuitradius
+	Square	Vierkant
+	Square Size	Vierkantgrootte
+	Stack (type 1/2 then select)	Stapel (tik 1/2 en kies dan)
+	Stacked	Gestapel
+	Stained Glass	Brandskilderglas
+	Stamp	Stempel
+	Standard	Standaard
+	Standard Ligatures	Standaardligature
+	Star	Ster
+	Start	Begin
+	Start Width	Beginbreedte
+	Start X	Begin X
+	Start Y	Begin Y
+	Start angle	Beginhoek
+	Start at:	Begin by:
+	Start, Center, Angle	Begin, Senter, Hoek
+	Start, Center, End	Begin, Senter, Einde
+	Start, Center, Length	Begin, Senter, Lengte
+	Start, End, Angle	Begin, Einde, Hoek
+	Start, End, Direction	Begin, Einde, Rigting
+	Start, End, Radius	Begin, Einde, Radius
+	Statistics	Statistiek
+	Status	Status
+	Status Bar	Statusbalk
+	Step to the next object with XData in the selection or drawing	Gaan na die volgende objek met XData in die keuse of tekening
+	Step to the previous object with XData in the selection or drawing	Gaan na die vorige objek met XData in die keuse of tekening
+	Stippled	Gestippel
+	Stop	Stop
+	Strength	Sterkte
+	Stretch	Rek
+	Stretch Vertex	Rek hoekpunt
+	Strikethrough	Deurhaal
+	Stroke	Lynhaal
+	Stroke Color	Lynhaalkleur
+	Stroke Length	Lynhaallengte
+	Stroke Options	Lynhaalopsies
+	Stroke:	Lynhaal:
+	Studio	Ateljee
+	Style	Styl
+	Style:	Styl:
+	Style: Standard	Styl: Standaard
+	Styles	Style
+	Stylize	Stileer
+	Subdivisions	Onderverdelings
+	Subject	Onderwerp
+	Subscript	Subskrif
+	Subset	Subversameling
+	Subtitle	Subtitel
+	Subtract	Trek af
+	Sumi-e	Sumi-e
+	Summary	Opsomming
+	Superscript	Superskrif
+	Surveyor's Units	Landmeterseenhede
+	Swatches	Kleurmonsters
+	Sweep	Veeg
+	Switch Drawing	Wissel tekening
+	Switch Layout	Wissel uitleg
+	Switch between model space in a viewport and paper space	Skakel tussen modelruimte in 'n aansigpoort en papierruimte
+	Symbol	Simbool
+	Symbols	Simbole
+	Symmetric	Simmetries
+	Sync with system	Sinkroniseer met stelsel
+	Synchronize Attributes	Sinkroniseer kenmerke
+	Synchronize Multiple-scale Positions	Sinkroniseer meerskaalposisies
+	System	Stelsel
+	TOP	BO
+	Tab	Tab
+	Table	Tabel
+	Table Breaks	Tabelbreuke
+	Table Cell Style	Tabelselstyl
+	Table Style...	Tabelstyl...
+	Table style	Tabelstyl
+	Table...	Tabel...
+	Tables	Tabelle
+	Tabloid	Tabloid
+	Tabs	Tabs
+	Tan, Tan, Radius	Raak, Raak, Radius
+	Tan, Tan, Tan	Raak, Raak, Raak
+	Tangent	Raaklyn
+	Taper	Spits toe
+	Target	Teiken
+	Target:	Teiken:
+	Temperature	Temperatuur
+	Template...	Sjabloon...
+	Templates	Sjablone
+	Temporary track point	Tydelike naspoorpunt
+	Text	Teks
+	Text Editor	Teksredigeerder
+	Text Height	Tekshoogte
+	Text Objects Only	Slegs teksobjekte
+	Text Style...	Teksstyl...
+	Text color	Tekskleur
+	Text height	Tekshoogte
+	Text override	Teks-oorheersing
+	Text style	Teksstyl
+	Text to find	Teks om te vind
+	Text:	Teks:
+	Texture	Tekstuur
+	Thaw All Layers	Ontdooi alle lae
+	Thaw Layer	Ontdooi laag
+	The aperture is how near the cursor must come to a point for an object snap to find it.	Die opening bepaal hoe naby die wyser aan 'n punt moet kom sodat objekvang dit kan vind.
+	The current file doesn't look whole, so {name} stays as it is and the current file will be replaced.	Die huidige lêer lyk nie volledig nie, dus bly {name} net so en die huidige lêer sal vervang word.
+	The current file is kept as {name} until the next save.	Die huidige lêer word as {name} behou tot die volgende stooraksie.
+	The drawing changed. Close the window and open it again.	Die tekening het verander. Maak die venster toe en maak dit weer oop.
+	The passwords don't match.	Die wagwoorde stem nie ooreen nie.
+	Theme	Tema
+	There is nothing here yet.	Hier is nog niks nie.
+	Thickness	Dikte
+	This block is already in the drawing, so its definition is used.	Hierdie blok is reeds in die tekening, dus word sy definisie gebruik.
+	This document has no bookmarks.	Hierdie dokument het geen boekmerke nie.
+	This drawing	Hierdie tekening
+	This drawing has no blocks.	Hierdie tekening het geen blokke nie.
+	This format can't keep these objects yet: {objects}.	Hierdie formaat kan nog nie hierdie objekte behou nie: {objects}.
+	This library has no drawings or blocks.	Hierdie biblioteek het geen tekeninge of blokke nie.
+	This object currently has no user XData.	Hierdie objek het tans geen gebruiker-XData nie.
+	Threshold	Drempel
+	Thumbnails	Duimnaels
+	Tile	Teël
+	Tile Size	Teëlgrootte
+	Tilt	Kantel
+	Time	Tyd
+	Time-sensitive right-click: a quick click is Enter, holding opens the menu	Tydsensitiewe regsklik: 'n vinnige klik is Enter, inhou maak die kieslys oop
+	Timecode	Tydkode
+	Timeline	Tydlyn
+	Tint	Tint
+	Tint Color	Tintkleur
+	Title	Titel
+	To	Na
+	To get started, create or open a drawing.	Skep of maak 'n tekening oop om te begin.
+	Toggle PICKADD (off: each pick replaces the selection)	Wissel PICKADD (af: elke keuse vervang die seleksie)
+	Toggle PICKADD (on: picks add to the selection)	Wissel PICKADD (aan: keuses voeg by die seleksie)
+	Toggle Startup Suite (Auto-Load at startup)	Wissel Opstartstel (Outo-laai by opstart)
+	Toggle Startup Suite: automatically load this file at startup and in every opened drawing	Wissel Opstartstel: laai hierdie lêer outomaties by opstart en in elke oopgemaakte tekening
+	Tolerance	Toleransie
+	Tolerance...	Toleransie...
+	Tolerance:	Toleransie:
+	Tool	Gereedskap
+	Tool Bar	Nutsbalk
+	Tool Sets	Gereedskapstelle
+	Toolbars	Nutsbalke
+	Tools	Gereedskap
+	Top	Bo
+	Top (2D Plan)	Bo (2D-plan)
+	Top Left	Bo links
+	Top Right	Bo regs
+	Top left	Bo links
+	Top right	Bo regs
+	Top:	Bo:
+	Torus	Torus
+	Total	Totaal
+	Total:	Totaal:
+	Trace	Spoor
+	Track orthogonally only	Spoor slegs ortogonaal na
+	Track using all polar angle settings	Spoor na met alle polêre hoekinstellings
+	Tracking	Letterspasiëring
+	Transform	Transformeer
+	Translate	Vertaal
+	Transparency	Deursigtigheid
+	Transparent	Deursigtig
+	Trap…	Oorvulling…
+	Triangle	Driehoek
+	Trim	Sny af
+	True Color	Ware kleur
+	Turbulent	Turbulent
+	Turn All Layers On	Skakel alle lae aan
+	Turn Off Layer	Skakel laag af
+	Turn On Layer	Skakel laag aan
+	Turn Quick Properties off (QPMODE)	Skakel kitseienskappe af (QPMODE)
+	Turn on time-sensitive right-click	Skakel tydsensitiewe regsklik aan
+	Turned off, a right-click while a command runs always opens the shortcut menu.	Wanneer dit afgeskakel is, maak 'n regsklik tydens 'n opdrag altyd die kortpadkieslys oop.
+	Twirl	Draaikolk
+	Twist	Draai
+	Type	Tipe
+	Type Tool	Teksgereedskap
+	Type a command	Tik 'n opdrag
+	Type an alias name.	Tik 'n aliasnaam.
+	Type text; Enter starts a new paragraph	Tik teks; Enter begin 'n nuwe paragraaf
+	Type:	Tipe:
+	Typewriter	Tikmasjien
+	Type…	Tipe…
+	Typing	Tik
+	UCS Icon	UCS-ikoon
+	UPPERCASE	HOOFLETTERS
+	US Survey Feet	VS-landmetersvoet
+	US Survey Inch	VS-landmetersduim
+	US Survey Mile	VS-landmetersmyl
+	US Survey Yard	VS-landmetersjaart
+	Underline	Onderstreep
+	Undo	Ontdoen
+	Undo (⌘Z)	Ontdoen (⌘Z)
+	Undo {action}	Ontdoen {action}
+	Ungroup	Ontgroepeer
+	Uniform	Eenvormig
+	Union	Vereniging
+	Unisolate Layer	De-isoleer laag
+	Unitless	Eenheidloos
+	Units	Eenhede
+	Units Conversion	Eenheidomskakeling
+	Units of new drawings	Eenhede van nuwe tekeninge
+	Units to scale inserted content	Eenhede om ingevoegde inhoud te skaal
+	Units...	Eenhede...
+	Unknown	Onbekend
+	Unload	Ontlaai
+	Unloaded	Ontlaai
+	Unlock	Ontsluit
+	Unlock Layer	Ontsluit laag
+	Unlock viewport	Ontsluit aansigpoort
+	Unmerge Cells	Skei selle
+	Unreferenced	Onverwys
+	Unresolved	Onopgelos
+	Unsaved Layer State	Ongestoorde laagtoestand
+	Unsaved changes	Ongestoorde veranderinge
+	Unsharp Mask	Onskerpmasker
+	Untitled	Naamloos
+	Up	Op
+	Update	Werk by
+	Update Data Links	Werk dataskakels by
+	Updates	Bywerkings
+	Use Default	Gebruik verstek
+	Use System Setting	Gebruik stelselinstelling
+	Use current origin	Gebruik huidige oorsprong
+	Use for this layout	Gebruik vir hierdie uitleg
+	Use object linetype	Gebruik objeklyntipe
+	Use object lineweight	Gebruik objeklyndikte
+	User	Gebruiker
+	User Parameters	Gebruikerparameters
+	User Preferences	Gebruikervoorkeure
+	Username	Gebruikersnaam
+	VB.NET Plugin Editor (.vb)	VB.NET-inpropredigeerder (.vb)
+	VB.NET source opened	VB.NET-bronkode oopgemaak
+	VP Color	AP-kleur
+	VP Freeze	AP-vries
+	Value	Waarde
+	Value (Selectable & Editable) ⇔	Waarde (Kiesbaar en wysigbaar) ⇔
+	Value width:	Waardebreedte:
+	Value:	Waarde:
+	Variables	Veranderlikes
+	Version	Weergawe
+	Version 2000	Weergawe 2000
+	Version 2004	Weergawe 2004
+	Version 2007	Weergawe 2007
+	Version 2010	Weergawe 2010
+	Version 2013	Weergawe 2013
+	Version 2018	Weergawe 2018
+	Version {version}	Weergawe {version}
+	Vertical	Vertikaal
+	Vertical Alignment	Vertikale belyning
+	Vertical Type Tool	Vertikale teksgereedskap
+	VerticalDistance	Vertikale afstand
+	Vertically	Vertikaal
+	Very High	Baie hoog
+	Vibrance	Lewendigheid
+	Video	Video
+	View	Aansig
+	View Resolution	Aansigresolusie
+	ViewCube	Aansigkubus
+	Viewport	Aansigpoort
+	Viewport Layer Freeze	Aansigpoort-laagvries
+	Viewport Properties	Aansigpoorteienskappe
+	Viewport is locked	Aansigpoort is gesluit
+	Viewport scale	Aansigpoortskaal
+	Viewport {id}	Aansigpoort {id}
+	Viewports	Aansigpoorte
+	Violet	Violet
+	Visibility	Sigbaarheid
+	Visual Effect Settings	Instellings vir visuele effekte
+	Visual Effect Settings...	Instellings vir visuele effekte...
+	Vivid Light	Heldere lig
+	Voice	Stem
+	Volume	Volume
+	W	W
+	W:	B:
+	WCS	WCS
+	Warning	Waarskuwing
+	Warnings	Waarskuwings
+	Warp	Vervorm
+	Watermark	Watermerk
+	Wave	Golf
+	Wave…	Golf…
+	Web	Web
+	Website	Webwerf
+	Weight	Gewig
+	Wet	Nat
+	When a command is active	Wanneer 'n opdrag aktief is
+	When no command is active	Wanneer geen opdrag aktief is nie
+	While a command runs, a quick click is Enter and a longer click opens the shortcut menu.	Terwyl 'n opdrag loop, is 'n vinnige klik Enter en maak 'n langer klik die kortpadkieslys oop.
+	While a command runs:	Terwyl 'n opdrag loop:
+	White	Wit
+	White Intensity	Witintensiteit
+	White Is High	Wit is hoog
+	Whites	Witte
+	Whole words	Hele woorde
+	Width	Breedte
+	Width and Height	Breedte en hoogte
+	Width factor	Breedtefaktor
+	Width:	Breedte:
+	Window	Venster
+	Window <	Venster <
+	Window selection color:	Kleur van vensterkeuse:
+	Windows	Vensters
+	Wipeout	Dekvlak
+	Words	Woorde
+	Working CMYK	Werk-CMYK
+	Working Set	Werkstel
+	Workspace	Werkruimte
+	Workspace Switching	Werkruimtewisseling
+	Workspaces	Werkruimtes
+	Write Block	Skryf blok
+	Write Block Pick	Skryf blok-keuse
+	Write Block was opened on another drawing; open it again.	Skryf blok is op 'n ander tekening oopgemaak; maak dit weer oop.
+	Write modified XData to the entity (Undoable with Ctrl+Z)	Skryf gewysigde XData na die entiteit (Ontdoenbaar met Ctrl+Z)
+	X	X
+	X offset (mm)	X-verplasing (mm)
+	XDATA Editor (XDEDIT)	XDATA-redigeerder (XDEDIT)
+	Xline	X-lyn
+	Xref	Xref
+	Xref Clip Frame	Xref-knipraam
+	Xref and Block In-place Editing	Inplek-redigering van Xref en blok
+	Xrefs	Xrefs
+	Y	Y
+	Y offset (mm)	Y-verplasing (mm)
+	Yards	Jaarts
+	Yellow	Geel
+	Yes	Ja
+	Your changes will be lost if you don't save them.	Jou veranderinge sal verlore gaan as jy dit nie stoor nie.
+	Zoom	Zoem
+	Zoom All	Zoem alles
+	Zoom Dynamic	Zoem dinamies
+	Zoom Extents	Zoem omvang
+	Zoom In	Zoem in
+	Zoom Object	Zoem objek
+	Zoom Out	Zoem uit
+	Zoom Previous	Zoem vorige
+	Zoom Realtime	Zoem intyds
+	Zoom Tool	Zoemgereedskap
+	Zoom Window	Zoem venster
+	Zoom in	Zoem in
+	Zoom out	Zoem uit
+	Zoom sensitivity	Zoemsensitiwiteit
+	built-in	ingebou
+	cadcraft-nethost.exe not found	cadcraft-nethost.exe nie gevind nie
+	cannot read file	kan nie lêer lees nie
+	contains authoring elements. Open in Block Editor?	bevat outeurselemente. Maak in Blokredigeerder oop?
+	e.g. (+ 1 2) or + 1 2	bv. (+ 1 2) of + 1 2
+	error	fout
+	in use by {user} ({time})	in gebruik deur {user} ({time})
+	in use by {user} on {machine} ({time})	in gebruik deur {user} op {machine} ({time})
+	just now	nou net
+	lowercase	kleinletters
+	milliseconds	millisekondes
+	min	min
+	no [CommandMethod] found	geen [CommandMethod] gevind nie
+	objects	objekte
+	overrides built-in	oorheers ingeboude
+	sRGB IEC61966-2.1	sRGB IEC61966-2.1
+	yesterday	gister
+	{alias} is already defined; select it and use Edit.	{alias} is reeds gedefinieer; kies dit en gebruik Wysig.
+	{command} is an unknown command.	{command} is 'n onbekende opdrag.
+	{contributors} · {commits}	{contributors} · {commits}
+	{count} more types	{count} meer tipes
+	{kind} (constraint {id})	{kind} (beperking {id})
+	{kind} constraint {name} = {expression}  (double-click to edit)	{kind} beperking {name} = {expression}  (dubbelklik om te redigeer)
+	{name}: {distance} < {angle}°	{name}: {distance} < {angle}°
+	{n} files	{n} lêers
+	{n} h ago	{n} u gelede
+	{n} min ago	{n} min gelede
+	{n} more warnings; see the command line.	{n} verdere waarskuwings; sien die opdragreël.
+	ƒx  New User Parameter	ƒx  Nuwe gebruikerparameter
+	ΔLOC	ΔLOC
+	↺ Revert	↺ Herstel
+	↺ Reverted to saved entity XData	↺ Herstel na gestoorde entiteit-XData
+	−Bin	−Bin
+	−LOC	−LOC
+	⌘↩ to finish	⌘↩ om te voltooi
+	◀ Previous	◀ Vorige
+	● Recording	● Neem op
+	● Unsaved changes	● Ongestoorde wysigings
+	⚠ Entity XData changed outside editor — click Revert before saving.	⚠ Entiteit-XData buite redigeerder gewysig — klik Herstel voordat jy stoor.
+	✏ Edit XData (XDEDIT)	✏ Wysig XData (XDEDIT)
+	✓ Copied: {val}	✓ Gekopieer: {val}
+	✓ JSON copied to clipboard	✓ JSON na knipbord gekopieer
+	✓ XData text copied to clipboard	✓ XData-teks na knipbord gekopieer
+	✓ XData values copied to clipboard	✓ XData-waardes na knipbord gekopieer
+	✔ Apply / Save XData	✔ Pas toe / Stoor XData
+	✔ Save & Select Next Object	✔ Stoor en kies volgende objek
+	✔ XData saved to entity (Undoable)	✔ XData na entiteit gestoor (Ontdoenbaar)
+	🎯 Select Another Object	🎯 Kies 'n ander objek
+	🎯 Select Next Object	🎯 Kies volgende objek
+	🎯 Select object in drawing	🎯 Kies objek in tekening
+	📋 Copy All	📋 Kopieer alles
+	📋 Copy JSON	📋 Kopieer JSON
+	📋 Copy Text	📋 Kopieer teks
+	📋 Copy Values	📋 Kopieer waardes
+	🔍 Filter:	🔍 Filter:
+	🗑 Clear	🗑 Maak skoon
+	🗑 Delete AppID	🗑 Skrap AppID
+@plural	{n} Layer|{n} Layers	{n} laag|{n} lae
+@plural	{n} byte|{n} bytes	{n} greep|{n} grepe
+@plural	{n} commit	{n} vaslegging|{n} vasleggings
+@plural	{n} commit|{n} commits	{n} vaslegging|{n} vasleggings
+@plural	{n} contributor	{n} bydraer|{n} bydraers
+@plural	{n} contributor|{n} contributors	{n} bydraer|{n} bydraers
+@plural	{n} item|{n} items	{n} item|{n} items
+@plural	{n} step|{n} steps	{n} stap|{n} stappe
+menu	Dimension	Afmeting
+menu	Draw	Teken
+menu	Modify	Wysig
+menu	View	Aansig
