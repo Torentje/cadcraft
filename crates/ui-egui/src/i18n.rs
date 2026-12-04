@@ -63,9 +63,11 @@ pub enum Preference {
     Tamil,
     #[serde(rename = "af")]
     Afrikaans,
+    #[serde(rename = "fi")]
+    Finnish,
 }
 impl Preference {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::Auto,
         Self::English,
         Self::Greek,
@@ -92,6 +94,7 @@ impl Preference {
         Self::Dutch,
         Self::Tamil,
         Self::Afrikaans,
+        Self::Finnish,
     ];
 
     /// Every preference in the order the Interface Language dialog lists them: Auto, then English
@@ -148,6 +151,7 @@ impl Preference {
             Self::Dutch => "nl",
             Self::Tamil => "ta",
             Self::Afrikaans => "af",
+            Self::Finnish => "fi",
         }
     }
 
@@ -213,6 +217,7 @@ impl Preference {
                 }
             }
             Self::Afrikaans => "Afrikaans",
+            Self::Finnish => "Suomi",
         }
     }
 
@@ -253,6 +258,7 @@ impl Preference {
             Self::Tamil => "ta",
             Self::Afrikaans => "af",
             Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available)).unwrap_or("en"),
+            Self::Finnish => "fi",
         }
     }
 }
@@ -268,7 +274,7 @@ pub struct Language {
     catalog: OnceLock<Catalog<'static>>,
 }
 
-pub static LANGUAGES: [Language; 25] = [
+pub static LANGUAGES: [Language; 26] = [
     Language { code: "en", name: "English", source: "", plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
     Language { code: "pl", name: "Polski", source: include_str!("i18n/pl.tsv"), plural: plural_pl, plural_forms: 3, catalog: OnceLock::new() },
     // Greek: one for exactly 1; other for zero and all other integer counts.
@@ -350,6 +356,8 @@ pub static LANGUAGES: [Language; 25] = [
     },
     // Afrikaans integer plurals follow the English rule: one (1), other.
     Language { code: "af", name: "Afrikaans", source: include_str!("i18n/af.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
+    // Finnish plurals follow the English rule: one (1), other (partitive singular after the number).
+    Language { code: "fi", name: "Suomi", source: include_str!("i18n/fi.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
 ];
 
 /// BCP 47 and POSIX locale tags, including `uk-UA`, `uk_UA.UTF-8`, `pt_BR.UTF-8`, `pt-PT`

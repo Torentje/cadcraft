@@ -56,6 +56,9 @@ pub struct DocState {
     pub lock_holder: Option<crate::drawing_lock::LockInfo>,
     /// Active drawing lock guard (`.dwl` / `.dwl2`).
     pub lock: Option<std::sync::Arc<crate::drawing_lock::DrawingLockGuard>>,
+    /// What the drawing's file held when it was read or last saved here: a save over it checks
+    /// that nobody else wrote it in between ([`crate::disk_stamp`]).
+    pub disk: Option<crate::disk_stamp::DiskStamp>,
     /// The user was told that the current UCS is tilted ([`Session::note_tilted_ucs`]).
     pub ucs_tilted_noted: bool,
     /// What the last erase removed, for OOPS.
@@ -101,6 +104,7 @@ impl DocState {
             lock_info: None,
             lock_holder: None,
             lock: None,
+            disk: None,
             ucs_tilted_noted: false,
             erased: Default::default(),
             fonts_noted: String::new(),
