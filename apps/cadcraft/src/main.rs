@@ -232,6 +232,9 @@ pub fn install_io() {
     // ... and non-graphic objects (tables, dictionaries, layouts) as DXF records.
     cadcraft_engine::cmd::file::set_object_records(cadcraft_io::object_records);
     cadcraft_engine::lisp::input::set_file_dialog(|title, default, ext, flags| {
+        if cadcraft_engine::file_access::current().is_some() {
+            return None;
+        }
         let mut d = rfd::FileDialog::new();
         if !title.is_empty() {
             d = d.set_title(title);

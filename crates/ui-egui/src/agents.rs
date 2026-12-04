@@ -170,7 +170,9 @@ impl Agents {
             Some(dir) => agent_settings::save(dir, &settings).map_err(|e| format!("couldn't save the agent settings: {e}")),
             None => Err("couldn't save the agent settings: CADCraft has no settings folder".to_string()),
         };
-        self.settings = settings;
+        if saved.is_ok() {
+            self.settings = settings;
+        }
         saved
     }
 
