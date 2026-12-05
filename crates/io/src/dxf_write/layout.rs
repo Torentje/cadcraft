@@ -78,13 +78,11 @@ pub(super) fn vport_table(w: &mut W, d: &Drawing, ext: Bounds2) {
     // through the aspect the record is written with: a drawing 100 wide and 10 tall otherwise got
     // a view 11 tall, which shows a sliver of it, and a horizontal line got 1e-6 (#1602).
     const ASPECT: f64 = 1.6;
-    // An untiled view's twist: the lone `*Active` tile the editor keeps for it.
-    let twist = d
-        .vports
-        .iter()
-        .find(|c| c.is_active() && c.tiles.len() == 1)
-        .and_then(|c| c.tiles.first())
-        .map_or(0.0, |t| cadcraft_geom::norm_angle(t.twist));
+    // An untiled view's twist and 3D orbit: the lone `*Active` tile the editor keeps for it.
+    let active_single = d.vports.iter().find(|c| c.is_active() && c.tiles.len() == 1).and_then(|c| c.tiles.first());
+    let twist = active_single.map_or(0.0, |t| cadcraft_geom::norm_angle(t.twist));
+    let view_dir = active_single.map(|t| t.view_dir).filter(|v| v.is_finite() && v.len().is_finite() && v.len() > 1e-9).unwrap_or(Vec3::Z);
+    let view_target = active_single.map(|t| t.view_target).filter(|v| v.is_finite()).unwrap_or(Vec3::ZERO);
     let (center, height) = match d.header.saved_view() {
         Some(v) => v,
         None if ext.is_empty() => (Vec2::new(6.0, 4.5), 9.0),
@@ -96,7 +94,7 @@ pub(super) fn vport_table(w: &mut W, d: &Drawing, ext: Bounds2) {
             (r.center().rotate(-twist), if height.is_finite() { height.max(1e-6) } else { 9.0 })
         }
     };
-    let single = VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center, height, aspect: ASPECT, twist };
+    let single = VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center, height, aspect: ASPECT, twist, view_dir, view_target };
     let tiled = d.vports.iter().find(|c| c.is_active() && c.tiles.len() > 1);
     // The first `*ACTIVE` record is the one a reader takes the view from, so it carries the saved
     // view while keeping its own place on the screen and the tiles after it unchanged. Writing
@@ -129,13 +127,16 @@ pub(super) fn vport_table(w: &mut W, d: &Drawing, ext: Bounds2) {
         w.p2(10, finite(t.min, Vec2::ZERO));
         w.p2(11, finite(t.max, Vec2::new(1.0, 1.0)));
         let twist = cadcraft_geom::norm_angle(t.twist);
-        w.p2(12, dxf_ext::model_center_to_dcs(finite(t.center, Vec2::ZERO), twist));
+        let view_dir = if t.view_dir.is_finite() && t.view_dir.len().is_finite() && t.view_dir.len() > 1e-9 { t.view_dir } else { Vec3::Z };
+        let view_target = if t.view_target.is_finite() { t.view_target } else { Vec3::ZERO };
+        let rel_center = finite(t.center, Vec2::ZERO) - view_target.xy();
+        w.p2(12, dxf_ext::model_center_to_dcs(if rel_center.is_finite() { rel_center } else { Vec2::ZERO }, twist));
         // Snap grid origin and rotation (SNAPBASE, SNAPANG in degrees): R13+ files keep them here.
         w.p2(13, d.header.point("SNAPBASE").map(|p| p.xy()).filter(|p| p.is_finite()).unwrap_or(Vec2::ZERO));
         w.p2(14, d.header.snap_unit());
         w.p2(15, d.header.grid_unit());
-        w.p(16, Vec3::Z);
-        w.p(17, Vec3::ZERO);
+        w.p(16, view_dir);
+        w.p(17, view_target);
         w.f(40, if t.height.is_finite() && t.height > 0.0 { t.height } else { 1.0 });
         w.f(41, if t.aspect.is_finite() && t.aspect > 0.0 { t.aspect } else { 1.0 });
         w.f(42, 50.0);

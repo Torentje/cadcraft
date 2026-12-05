@@ -1219,7 +1219,7 @@ fn the_first_active_record_gives_the_view_even_with_an_unusable_tile() {
 #[test]
 fn a_tiled_drawing_with_no_saved_view_keeps_its_first_tiles_view() {
     let mut d = sample();
-    let tile = |min: Vec2, max: Vec2, center: Vec2| VportTile { min, max, center, height: 10.0, aspect: 1.0, twist: 0.0 };
+    let tile = |min: Vec2, max: Vec2, center: Vec2| VportTile { min, max, center, height: 10.0, aspect: 1.0, twist: 0.0, ..VportTile::default() };
     d.vports.push(VportConfig {
         name: VportConfig::ACTIVE.to_string(),
         tiles: vec![tile(Vec2::ZERO, Vec2::new(0.5, 1.0), Vec2::new(1.0, 1.0)), tile(Vec2::new(0.5, 0.0), Vec2::new(1.0, 1.0), Vec2::new(2.0, 2.0))],
@@ -1245,7 +1245,7 @@ fn a_tiled_drawing_with_no_saved_view_keeps_its_first_tiles_view() {
 fn a_saved_view_set_on_a_tiled_drawing_survives_a_round_trip() {
     let mut d = sample();
     // Two tiles side by side, the first the current one, each with its own old view.
-    let tile = |min: Vec2, max: Vec2, center: Vec2| VportTile { min, max, center, height: 10.0, aspect: 1.0, twist: 0.0 };
+    let tile = |min: Vec2, max: Vec2, center: Vec2| VportTile { min, max, center, height: 10.0, aspect: 1.0, twist: 0.0, ..VportTile::default() };
     d.vports.push(VportConfig {
         name: VportConfig::ACTIVE.to_string(),
         tiles: vec![tile(Vec2::ZERO, Vec2::new(0.5, 1.0), Vec2::new(1.0, 1.0)), tile(Vec2::new(0.5, 0.0), Vec2::new(1.0, 1.0), Vec2::new(2.0, 2.0))],

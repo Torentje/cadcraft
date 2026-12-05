@@ -153,8 +153,9 @@ pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
             let s = &app.session.settings;
             let osmode = app.session.snap_override().unwrap_or(s.osmode) | if s.osnaphatch { snap::mode::HATCH } else { 0 };
             if let Ok(st) = app.session.state()
-                && let Some(hit) = snap::osnap_in_orbit_with_frozen(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred, st.viewport_frozen())
-                    .filter(|h| orbit.project(h.point.to3(0.0)).dist(raw) <= ap + 1e-6)
+                && let Some(hit) =
+                    snap::osnap_in_orbit_with_frozen(&st.doc, &st.edit_space(), orbit, raw, ap, osmode, base, deferred, st.viewport_frozen())
+                        .filter(|h| orbit.project(h.point.to3(0.0)).dist(raw) <= ap + 1e-6)
             {
                 let pt = hit.point;
                 app.canvas.snap = Some(hit);
@@ -226,7 +227,8 @@ pub(super) fn override_cursor(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
     let frozen = st.viewport_frozen();
     let hit = match cycle {
         Some(i) => {
-            let cands = cadcraft_engine::pointmod::snap_candidates_in_orbit_with_frozen(&st.doc, &space, orbit, raw, ap, osmode, base, deferred, frozen);
+            let cands =
+                cadcraft_engine::pointmod::snap_candidates_in_orbit_with_frozen(&st.doc, &space, orbit, raw, ap, osmode, base, deferred, frozen);
             cands.get(i % cands.len().max(1)).copied()
         }
         None => snap::osnap_in_orbit_with_frozen(&st.doc, &space, orbit, raw, ap, osmode, base, deferred, frozen),

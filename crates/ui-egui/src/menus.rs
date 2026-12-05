@@ -1135,7 +1135,10 @@ pub fn shortcuts(app: &mut CadApp, ctx: &egui::Context) {
     }
     ctx.input_mut(|i| {
         for (s, id) in &pairs {
-            if i.consume_shortcut(s) && !((had_paste_event || pasted_table) && matches!(id.as_str(), "pasteclip" | "pasteblock")) && !seen_cmds.contains(id) {
+            if i.consume_shortcut(s)
+                && !((had_paste_event || pasted_table) && matches!(id.as_str(), "pasteclip" | "pasteblock"))
+                && !seen_cmds.contains(id)
+            {
                 seen_cmds.push(id.clone());
                 queue.push(QueuedShortcut::Command { id: id.clone(), from_clipboard: false });
             }

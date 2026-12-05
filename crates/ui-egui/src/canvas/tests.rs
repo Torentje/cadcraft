@@ -679,6 +679,7 @@ fn orbit_drag_right_turns_the_near_side_right() {
     app.session.execute("line", &serde_json::json!({"points": [[0, 100], [100, 100]]})).unwrap();
     app.session.execute("3dorbit", &serde_json::json!({"preset": "swiso"})).unwrap();
     let ctx = egui::Context::default();
+    crate::framework::install_headless(&ctx);
     let run = |app: &mut CadApp, events: Vec<egui::Event>| {
         let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 900.0))), events, ..Default::default() };
         ctx.run_ui(raw, |ui| {

@@ -10,12 +10,9 @@ use std::ffi::c_void;
 use std::num::NonZeroIsize;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Dwm::{
-    DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE,
-    DwmSetWindowAttribute,
+    DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute,
 };
-use windows::Win32::UI::WindowsAndMessaging::{
-    IsWindow, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
-};
+use windows::Win32::UI::WindowsAndMessaging::{IsWindow, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos};
 
 const DWMWA_USE_IMMERSIVE_DARK_MODE_OLD: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(19);
 
@@ -30,51 +27,17 @@ pub fn apply(hwnd: NonZeroIsize, dark: bool) {
         if !IsWindow(Some(win_hwnd)).as_bool() {
             return;
         }
-        if DwmSetWindowAttribute(
-            win_hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
-            (&raw const value).cast(),
-            std::mem::size_of::<i32>() as u32,
-        )
-        .is_err()
-        {
+        if DwmSetWindowAttribute(win_hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const value).cast(), std::mem::size_of::<i32>() as u32).is_err() {
             // Attribute 19 fallback for Windows 10 (1809 - 1909).
-            let _ = DwmSetWindowAttribute(
-                win_hwnd,
-                DWMWA_USE_IMMERSIVE_DARK_MODE_OLD,
-                (&raw const value).cast(),
-                std::mem::size_of::<i32>() as u32,
-            );
+            let _ = DwmSetWindowAttribute(win_hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, (&raw const value).cast(), std::mem::size_of::<i32>() as u32);
         }
 
         const DWMWA_COLOR_DEFAULT: u32 = 0xFFFF_FFFF;
         // Dark title bar (#202020) with white text on Windows 11; default (0xFFFFFFFF) on light theme.
-        let (caption_color, text_color): (u32, u32) = if dark {
-            (0x0020_2020, 0x00FF_FFFF)
-        } else {
-            (DWMWA_COLOR_DEFAULT, DWMWA_COLOR_DEFAULT)
-        };
-        let _ = DwmSetWindowAttribute(
-            win_hwnd,
-            DWMWA_CAPTION_COLOR,
-            (&raw const caption_color).cast(),
-            std::mem::size_of::<u32>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            win_hwnd,
-            DWMWA_TEXT_COLOR,
-            (&raw const text_color).cast(),
-            std::mem::size_of::<u32>() as u32,
-        );
+        let (caption_color, text_color): (u32, u32) = if dark { (0x0020_2020, 0x00FF_FFFF) } else { (DWMWA_COLOR_DEFAULT, DWMWA_COLOR_DEFAULT) };
+        let _ = DwmSetWindowAttribute(win_hwnd, DWMWA_CAPTION_COLOR, (&raw const caption_color).cast(), std::mem::size_of::<u32>() as u32);
+        let _ = DwmSetWindowAttribute(win_hwnd, DWMWA_TEXT_COLOR, (&raw const text_color).cast(), std::mem::size_of::<u32>() as u32);
 
-        let _ = SetWindowPos(
-            win_hwnd,
-            None,
-            0,
-            0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
-        );
+        let _ = SetWindowPos(win_hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 }

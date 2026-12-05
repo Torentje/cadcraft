@@ -52,8 +52,7 @@ fn same_lines(a: &[cadcraft_engine::doc::library::PatternLine], b: &[cadcraft_en
 }
 
 fn same_choices(a: &[PatternChoice], b: &[PatternChoice]) -> bool {
-    a.len() == b.len()
-        && a.iter().zip(b).all(|(x, y)| x.name == y.name && x.description == y.description && same_lines(&x.lines, &y.lines))
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.name == y.name && x.description == y.description && same_lines(&x.lines, &y.lines))
 }
 
 fn swatches(choices: &[PatternChoice]) -> Arc<Vec<Swatch>> {

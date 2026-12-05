@@ -473,6 +473,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
         fill: true,
         lineweights,
         transparency,
+        orbit: if matches!(space, Space::Model) { cadcraft_render::Orbit3d::from_drawing(d) } else { cadcraft_render::Orbit3d::default() },
         ..Default::default()
     };
     let list = cadcraft_render::build_plot(d, &space, &ropts);

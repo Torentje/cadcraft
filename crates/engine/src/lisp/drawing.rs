@@ -414,15 +414,9 @@ impl Record {
             (Some(cadcraft_doc::EntityKind::Insert(i)), RecordKind::Attrib(tag)) if !i.attribs.is_empty() => {
                 i.attribs.get(self.slot).is_some_and(|a| a.tag.eq_ignore_ascii_case(tag))
             }
-            (Some(cadcraft_doc::EntityKind::Insert(i)), RecordKind::InsertSeqend) if !i.attribs.is_empty() => {
-                self.slot == i.attribs.len()
-            }
-            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::Vertex) if !p.points.is_empty() => {
-                self.slot < p.points.len()
-            }
-            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::PolylineSeqend) if !p.points.is_empty() => {
-                self.slot == p.points.len()
-            }
+            (Some(cadcraft_doc::EntityKind::Insert(i)), RecordKind::InsertSeqend) if !i.attribs.is_empty() => self.slot == i.attribs.len(),
+            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::Vertex) if !p.points.is_empty() => self.slot < p.points.len(),
+            (Some(cadcraft_doc::EntityKind::Polyline3d(p)), RecordKind::PolylineSeqend) if !p.points.is_empty() => self.slot == p.points.len(),
             _ => false,
         }
     }

@@ -316,10 +316,7 @@ pub fn osnap_in_orbit_with_frozen(
     deferred: bool,
     frozen: &[String],
 ) -> Option<SnapHit> {
-    osnap_all_in_orbit_with_proj_frozen(d, space, orbit, view_cursor, aperture, osmode, base, deferred, frozen)
-        .into_iter()
-        .next()
-        .map(|(h, _)| h)
+    osnap_all_in_orbit_with_proj_frozen(d, space, orbit, view_cursor, aperture, osmode, base, deferred, frozen).into_iter().next().map(|(h, _)| h)
 }
 
 /// Like [`osnap_in_orbit`], returning both the [`SnapHit`] and its projected 2D view-plane position.
@@ -365,10 +362,7 @@ pub fn osnap_all_in_orbit_with_frozen(
     deferred: bool,
     frozen: &[String],
 ) -> Vec<SnapHit> {
-    osnap_all_in_orbit_with_proj_frozen(d, space, orbit, view_cursor, aperture, osmode, base, deferred, frozen)
-        .into_iter()
-        .map(|(h, _)| h)
-        .collect()
+    osnap_all_in_orbit_with_proj_frozen(d, space, orbit, view_cursor, aperture, osmode, base, deferred, frozen).into_iter().map(|(h, _)| h).collect()
 }
 
 /// Like [`osnap_all_in_orbit`], returning each [`SnapHit`] paired with its projected 2D view-plane position.
@@ -402,10 +396,7 @@ fn osnap_all_in_orbit_with_proj_frozen(
         return Vec::new();
     }
     if orbit.is_top() || matches!(space, Space::Paper(_)) {
-        return osnap_all_with_frozen(d, space, view_cursor, aperture, osmode, base, deferred, frozen)
-            .into_iter()
-            .map(|h| (h, h.point))
-            .collect();
+        return osnap_all_with_frozen(d, space, view_cursor, aperture, osmode, base, deferred, frozen).into_iter().map(|h| (h, h.point)).collect();
     }
     let Some(store) = d.space(space) else { return Vec::new() };
     let handles = crate::select::orbit_near_handles(d, space, orbit, view_cursor, aperture);
@@ -443,9 +434,7 @@ fn osnap_all_in_orbit_with_proj_frozen(
                 let mut sink = Sink { osmode, aperture, probe: all, cands: &mut leaf_cands, near: &mut leaf_prims };
                 sink.object(k, Some(m));
                 cands3.extend(leaf_cands.into_iter().map(|(md, pt)| (md, pt, z, src)));
-                near_prims.extend(
-                    leaf_prims.into_iter().filter(|p| prim_near_in_orbit(p, z, orbit, view_cursor, aperture)).map(|p| (p, z, src)),
-                );
+                near_prims.extend(leaf_prims.into_iter().filter(|p| prim_near_in_orbit(p, z, orbit, view_cursor, aperture)).map(|p| (p, z, src)));
             });
         };
         if let EntityKind::Insert(ins) = &e.kind {
@@ -624,7 +613,12 @@ fn push_orbit_intersections(
     }
 }
 
-fn push_orbit_base_snaps(near_prims: &[(Prim, f64, Option<SnapSource>)], bp: Vec2, osmode: u32, cands3: &mut Vec<(u32, Vec2, f64, Option<SnapSource>)>) {
+fn push_orbit_base_snaps(
+    near_prims: &[(Prim, f64, Option<SnapSource>)],
+    bp: Vec2,
+    osmode: u32,
+    cands3: &mut Vec<(u32, Vec2, f64, Option<SnapSource>)>,
+) {
     for (p, z, src) in near_prims {
         if osmode & mode::PER != 0 {
             match p {

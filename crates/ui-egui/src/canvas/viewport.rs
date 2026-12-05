@@ -315,8 +315,12 @@ impl VpHighlight {
         };
         if self.key != Some(key) {
             let ents = handles.iter().filter_map(|h| st.doc.model.get(*h)).filter(|e| !st.hidden_in_viewport(e)).map(|e| e.as_ref());
-            self.list =
-                cadcraft_render::build_entities_in_viewport(&st.doc, ents, &cadcraft_render::Options { tolerance, orbit: st.orbit, ..Default::default() }, frozen);
+            self.list = cadcraft_render::build_entities_in_viewport(
+                &st.doc,
+                ents,
+                &cadcraft_render::Options { tolerance, orbit: st.orbit, ..Default::default() },
+                frozen,
+            );
             self.key = Some(key);
             self.list_gen = self.list_gen.wrapping_add(1);
         }
@@ -350,11 +354,8 @@ impl HoverPart {
             self.list = None;
             return;
         }
-        let orbit = if matches!(st.space, cadcraft_doc::Space::Paper(_)) && st.mspace.is_none() {
-            cadcraft_render::Orbit3d::default()
-        } else {
-            st.orbit
-        };
+        let orbit =
+            if matches!(st.space, cadcraft_doc::Space::Paper(_)) && st.mspace.is_none() { cadcraft_render::Orbit3d::default() } else { st.orbit };
         let key = {
             use std::hash::{Hash, Hasher};
             let mut hs = std::collections::hash_map::DefaultHasher::new();

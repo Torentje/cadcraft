@@ -60,13 +60,7 @@ fn captured_family(start: Vec2, end: Vec2, u: Vec2, v: Vec2, m: i32, n: i32) -> 
     let angle = dir.y.atan2(dir.x).to_degrees();
     let delta_x = neighbour.dot(dir);
     let delta_y = u.cross(v) / period;
-    if !start.x.is_finite()
-        || !start.y.is_finite()
-        || !angle.is_finite()
-        || !delta_x.is_finite()
-        || !delta_y.is_finite()
-        || !len.is_finite()
-    {
+    if !start.x.is_finite() || !start.y.is_finite() || !angle.is_finite() || !delta_x.is_finite() || !delta_y.is_finite() || !len.is_finite() {
         return Err("Captured tile geometry exceeds finite pattern bounds.");
     }
     Ok(PatternLine {

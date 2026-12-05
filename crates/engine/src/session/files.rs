@@ -23,7 +23,8 @@ impl Session {
         // (#1602). The extents remain the fallback for a drawing that stores no view.
         let saved = crate::view::saved_view(&st.doc);
         let ext = st.doc.extents(&Space::Model);
-        // The current tile (the first), or the lone untiled view, keeps its saved twist.
+        // The current tile (the first), or the lone untiled view, keeps its saved twist and 3D orbit.
+        st.orbit = cadcraft_render::Orbit3d::from_drawing(&st.doc);
         let twist = cadcraft_geom::norm_angle(st.doc.vports.iter().find(|c| c.is_active()).and_then(|c| c.tiles.first()).map_or(0.0, |t| t.twist));
         if let Some(v) = saved {
             st.set_view_quiet(View { twist, ..v });

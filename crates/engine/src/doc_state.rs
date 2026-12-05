@@ -319,20 +319,60 @@ impl DocState {
             self.keep_untiled_twist(v);
         }
     }
+    /// Sync the Model tab's current 3D orbit into the drawing's `*Active` VPORT record so DXF/DWG
+    /// saves and PNG/PDF/SVG exports preserve the active 3D orientation.
+    pub(crate) fn sync_active_orbit(&mut self) {
+        let v = self.views.iter().find(|(s, _)| *s == Space::Model).map(|(_, v)| *v).unwrap_or_else(|| self.view());
+        self.keep_untiled_twist(v);
+    }
     fn keep_untiled_twist(&mut self, v: View) {
         use cadcraft_doc::{VportConfig, VportTile};
         let twist = cadcraft_geom::norm_angle(v.twist);
+        let view_dir = self.orbit.view_direction();
+        let has_orbit = !self.orbit.is_top() && (view_dir - cadcraft_geom::Vec3::Z).len() > 1e-6;
+        let view_target = if has_orbit { self.orbit.pivot } else { cadcraft_geom::Vec3::ZERO };
+        let same_orbit = |t: &VportTile| -> bool {
+            if !has_orbit {
+                return !t.has_3d_orbit();
+            }
+            let len = t.view_dir.len();
+            if !(t.view_dir.is_finite() && len.is_finite() && len > 1e-9 && t.view_target.is_finite()) {
+                return false;
+            }
+            let t_dir = t.view_dir * (1.0 / len);
+            (t_dir - view_dir).len() <= 1e-6 && (t.view_target - view_target).len() <= 1e-6
+        };
         let active = self.doc.vports.iter().find(|c| c.is_active());
         if active.is_some_and(|c| c.tiles.len() > 1) {
+            let changed = active.and_then(|c| c.tiles.first()).is_some_and(|t| !same_orbit(t));
+            if changed {
+                let d = Arc::make_mut(&mut self.doc);
+                if let Some(t) = d.vports.iter_mut().find(|c| c.is_active()).and_then(|c| c.tiles.first_mut()) {
+                    t.view_dir = view_dir;
+                    if has_orbit {
+                        t.view_target = view_target;
+                    }
+                }
+            }
             return;
         }
-        if active.and_then(|c| c.tiles.first()).map_or(0.0, |t| t.twist) == twist {
+        let unchanged = active.and_then(|c| c.tiles.first()).map_or(twist == 0.0 && !has_orbit, |t| t.twist == twist && same_orbit(t));
+        if unchanged {
             return;
         }
         let d = Arc::make_mut(&mut self.doc);
         d.vports.retain(|c| !c.is_active());
-        if twist != 0.0 {
-            let tile = VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center: v.center, height: v.height, aspect: 1.0, twist };
+        if twist != 0.0 || has_orbit {
+            let tile = VportTile {
+                min: Vec2::ZERO,
+                max: Vec2::new(1.0, 1.0),
+                center: v.center,
+                height: v.height,
+                aspect: 1.0,
+                twist,
+                view_dir,
+                view_target,
+            };
             d.vports.insert(0, VportConfig { name: VportConfig::ACTIVE.into(), tiles: vec![tile] });
         }
     }

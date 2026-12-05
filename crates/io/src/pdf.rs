@@ -593,7 +593,7 @@ fn sheet(d: &Drawing, space: &Space, o: &PdfOptions, links_to: &[(Handle, String
         on_screen: false,
         skip_viewport: None,
         cancel: None,
-        orbit: cadcraft_render::Orbit3d::default(),
+        orbit: if matches!(space, Space::Model) { cadcraft_render::Orbit3d::from_drawing(d) } else { cadcraft_render::Orbit3d::default() },
         orbit_viewport: None,
     };
     let k = unit_mm * PT_PER_MM;

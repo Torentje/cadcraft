@@ -954,7 +954,11 @@ pub struct NamedView {
 
 /// One tiled model space viewport of a [`VportConfig`] (a VPORT table record): its corners as
 /// fractions of the drawing area (0,0 lower left to 1,1 upper right) and its view.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+fn default_vport_view_dir() -> Vec3 {
+    Vec3::Z
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VportTile {
     pub min: Vec2,
@@ -967,6 +971,42 @@ pub struct VportTile {
     /// The tile's view twist (radians, counterclockwise; DXF VPORT group 51 in degrees).
     #[serde(default)]
     pub twist: f64,
+    /// 3D view direction from target toward camera (DXF VPORT group 16/26/36; default `+Z` plan).
+    #[serde(default = "default_vport_view_dir")]
+    pub view_dir: Vec3,
+    /// 3D view target / orbit pivot point (DXF VPORT group 17/27/37; default origin).
+    #[serde(default)]
+    pub view_target: Vec3,
+}
+
+impl Default for VportTile {
+    fn default() -> Self {
+        Self {
+            min: Vec2::ZERO,
+            max: Vec2::ZERO,
+            center: Vec2::ZERO,
+            height: 0.0,
+            aspect: 0.0,
+            twist: 0.0,
+            view_dir: Vec3::Z,
+            view_target: Vec3::ZERO,
+        }
+    }
+}
+
+impl VportTile {
+    /// True when the tile's saved view direction is tilted away from standard `+Z` plan view.
+    pub fn has_3d_orbit(&self) -> bool {
+        if !self.view_dir.is_finite() {
+            return false;
+        }
+        let len = self.view_dir.len();
+        if !len.is_finite() || len <= 1e-9 {
+            return false;
+        }
+        let dir = self.view_dir * (1.0 / len);
+        (dir - Vec3::Z).len() > 1e-6
+    }
 }
 
 /// A model space viewport configuration (VPORTS): `*Active` is the one shown, other names are

@@ -118,7 +118,12 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
     let fade = fade.max(refedit_fade(b, ctx, e));
     let own = shown_transparency(b, ctx, e, layer_transparency, fade);
     let orbit = b.active_orbit(ctx);
-    let ent_z = if orbit.is_top() { 0.0 } else { let z = entity_elevation(&e.kind); if z.is_finite() { z } else { 0.0 } };
+    let ent_z = if orbit.is_top() {
+        0.0
+    } else {
+        let z = entity_elevation(&e.kind);
+        if z.is_finite() { z } else { 0.0 }
+    };
     let ctx_z = Ctx { z_offset: ctx.z_offset + ent_z * ctx.z_scale, ..ctx.clone() };
     let ctx = &ctx_z;
     // A plot style's linetype replaces the object's.

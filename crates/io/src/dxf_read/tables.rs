@@ -291,7 +291,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) {
     // One *Active viewport is no tiling: its single tile is not a configuration to switch to. Its
     // view was kept in the HEADER pair as it was read (see `vport_record`), and the record stays
     // only for its view twist (see `cadcraft_engine::DocState`).
-    d.vports.retain(|c| c.tiles.len() > usize::from(c.is_active()) || c.tiles.first().is_some_and(|t| t.twist != 0.0));
+    d.vports.retain(|c| c.tiles.len() > usize::from(c.is_active()) || c.tiles.first().is_some_and(|t| t.twist != 0.0 || t.has_3d_orbit()));
 }
 
 fn index_table_handles(recs: &[(String, &[Tag])], rx: &mut Rx) {
@@ -404,7 +404,17 @@ fn vport_record(d: &mut Drawing, names: &mut ByName, t: &T, first_active: bool) 
     }
     let aspect = t.f(41).filter(|a| a.is_finite() && *a > 0.0).unwrap_or(0.0);
     let clamp = |p: Vec2| Vec2::new(p.x.clamp(0.0, 1.0), p.y.clamp(0.0, 1.0));
-    let tile = VportTile { min: clamp(min), max: clamp(max), center, height, aspect, twist };
+    let has_dir = t.f(16).is_some() || t.f(26).is_some() || t.f(36).is_some();
+    let view_dir = if has_dir {
+        let d16 = t.p(16);
+        let len = d16.len();
+        if d16.is_finite() && len.is_finite() && len > 1e-9 { d16 } else { Vec3::Z }
+    } else {
+        Vec3::Z
+    };
+    let raw_target = t.p(17);
+    let view_target = if raw_target.is_finite() { raw_target } else { Vec3::ZERO };
+    let tile = VportTile { min: clamp(min), max: clamp(max), center, height, aspect, twist, view_dir, view_target };
     let name = if name.eq_ignore_ascii_case(VportConfig::ACTIVE) { VportConfig::ACTIVE.to_string() } else { name };
     let room = d.vports.len() < MAX_OBJECTS;
     match names.position(&name).and_then(|i| d.vports.get_mut(i)) {

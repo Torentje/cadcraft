@@ -725,7 +725,8 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                                 return;
                             }
                             if let Ok(coords) = parse_finite_coords(arr) {
-                                let verts: Vec<PolyVertex> = coords.as_chunks::<2>().0.iter().map(|c| PolyVertex::new(Vec2::new(c[0], c[1]))).collect();
+                                let verts: Vec<PolyVertex> =
+                                    coords.as_chunks::<2>().0.iter().map(|c| PolyVertex::new(Vec2::new(c[0], c[1]))).collect();
                                 if !verts.is_empty() {
                                     pl.vertices = verts;
                                 }
@@ -816,8 +817,7 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             };
             let d = s.doc_mut()?;
             let new_h = d.new_handle();
-            let mut ent =
-                Entity::new(new_h, EntityKind::LwPolyline(LwPolyline { vertices: verts, closed, const_width, elevation, plinegen }));
+            let mut ent = Entity::new(new_h, EntityKind::LwPolyline(LwPolyline { vertices: verts, closed, const_width, elevation, plinegen }));
             ent.common.layer = layer;
             if let Some(st) = d.space_mut(&space) {
                 st.push(ent);

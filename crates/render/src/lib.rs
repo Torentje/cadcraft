@@ -50,12 +50,46 @@ impl Orbit3d {
     /// True when looking straight down `-Z` with zero twist (the standard 2D Top plan view),
     /// or when any orbit parameter is non-finite (falling back safely to 2D Top).
     pub fn is_top(&self) -> bool {
-        !(self.yaw.is_finite()
-            && self.pitch.is_finite()
-            && self.pivot.x.is_finite()
-            && self.pivot.y.is_finite()
-            && self.pivot.z.is_finite())
+        !(self.yaw.is_finite() && self.pitch.is_finite() && self.pivot.x.is_finite() && self.pivot.y.is_finite() && self.pivot.z.is_finite())
             || (self.yaw.abs() <= 1e-9 && self.pitch.abs() <= 1e-9)
+    }
+
+    /// Unit 3D view direction from target (`pivot`) toward the camera, matching DXF VPORT group 16.
+    pub fn view_direction(&self) -> cadcraft_geom::Vec3 {
+        if self.is_top() {
+            return cadcraft_geom::Vec3::Z;
+        }
+        let (sy, cy) = self.yaw.sin_cos();
+        let (sp, cp) = self.pitch.sin_cos();
+        cadcraft_geom::Vec3::new(-sy * sp, -cy * sp, cp)
+    }
+
+    /// Restore an [`Orbit3d`] from a DXF/DWG VPORT view direction (group 16) and target (group 17).
+    pub fn from_vport(view_dir: cadcraft_geom::Vec3, view_target: cadcraft_geom::Vec3) -> Self {
+        if !view_dir.is_finite() {
+            return Self::default();
+        }
+        let len = view_dir.len();
+        if !len.is_finite() || len <= 1e-9 {
+            return Self::default();
+        }
+        let dir = view_dir * (1.0 / len);
+        if (dir - cadcraft_geom::Vec3::Z).len() <= 1e-6 {
+            return Self::default();
+        }
+        let pitch = dir.z.clamp(-1.0, 1.0).acos();
+        let yaw = if dir.x.hypot(dir.y) > 1e-9 { (-dir.x).atan2(-dir.y) } else { 0.0 };
+        let pivot = if view_target.is_finite() { view_target } else { cadcraft_geom::Vec3::ZERO };
+        Self { yaw, pitch, pivot }
+    }
+
+    /// The drawing's saved `*Active` model-space 3D orbit (or Top plan view when absent/2D).
+    pub fn from_drawing(d: &cadcraft_doc::Drawing) -> Self {
+        d.vports
+            .iter()
+            .find(|c| c.is_active())
+            .and_then(|c| c.tiles.first())
+            .map_or_else(Self::default, |t| Self::from_vport(t.view_dir, t.view_target))
     }
 
     /// Orthographically project a 3D world point `p` onto the 2D view plane around `self.pivot`.

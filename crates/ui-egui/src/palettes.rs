@@ -1674,11 +1674,7 @@ fn insert_attributes_rows(
                     // under this place: drop and report it, as `attr_field` does.
                     take_stale_pending(ui, field_id(i), Some(a), att_stale);
                     let r = value_box(ui, &a.value.replace('\n', " "), false, false);
-                    r.on_hover_text(if a.editable {
-                        crate::tl!("Multiline: edit it with Edit Attributes")
-                    } else {
-                        crate::tl!("Constant")
-                    });
+                    r.on_hover_text(if a.editable { crate::tl!("Multiline: edit it with Edit Attributes") } else { crate::tl!("Constant") });
                 } else if let Some(v) = attr_field(ui, field_id(i), a, att_stale) {
                     // By place: another attribute may share the tag.
                     att_set = Some(json!({ "handle": handle.hex(), "at": { i.to_string(): v } }));

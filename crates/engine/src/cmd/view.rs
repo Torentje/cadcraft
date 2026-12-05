@@ -124,7 +124,10 @@ pub fn specs() -> Vec<CommandSpec> {
             .params("{yaw?: degrees, pitch?: degrees, preset?: \"top\"|\"front\"|\"back\"|\"left\"|\"right\"|\"seiso\"|\"swiso\"|\"neiso\"|\"nwiso\", reset?: bool}")
             .noundo()
             .transparent()
-            .interactive(|_| Ok(Box::new(OrbitM))),
+            .interactive(|s| {
+                ensure_orbit_space(s)?;
+                Ok(Box::new(OrbitM))
+            }),
         CommandSpec::new("view.top", "Top (2D Plan)", |s, _| run_3dorbit(s, &json!({"preset": "top"})))
             .menu(&["View", "3D Views", "Top (2D Plan)"])
             .noundo()
@@ -721,6 +724,9 @@ impl Session {
         if !(dx.is_finite() && dy.is_finite()) {
             return Ok(());
         }
+        if self.state()?.edit_space().is_paper() {
+            return Ok(());
+        }
         let pivot = self.state()?.orbit.is_top().then(|| default_orbit_pivot(self));
         let st = self.state_mut()?;
         if let Some(pivot) = pivot {
@@ -731,6 +737,7 @@ impl Session {
         if st.orbit.is_top() {
             st.orbit = cadcraft_render::Orbit3d::default();
         }
+        st.sync_active_orbit();
         self.touch();
         Ok(())
     }
@@ -799,12 +806,24 @@ fn default_orbit_pivot(s: &Session) -> cadcraft_geom::Vec3 {
     cadcraft_geom::Vec3::new(xy.x, xy.y, z)
 }
 
+/// Reject `3DORBIT` on a layout sheet when no model-space viewport is active.
+fn ensure_orbit_space(s: &Session) -> Result<()> {
+    if s.state()?.edit_space().is_paper() {
+        return Err(crate::EngineError::Other(
+            "3DORBIT is not available in Paper space. Switch to Model space or activate a layout viewport first.".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Execute `3DORBIT` (`ORBIT`, `3DO`): resets to Top view, applies a named 3D preset, or sets
 /// explicit `yaw` and `pitch` angles in degrees.
 fn run_3dorbit(s: &mut Session, p: &Value) -> Result<Value> {
+    ensure_orbit_space(s)?;
     if p.get("reset").and_then(Value::as_bool) == Some(true) {
         let st = s.state_mut()?;
         st.orbit = cadcraft_render::Orbit3d::default();
+        st.sync_active_orbit();
         s.touch();
         return Ok(json!({ "yaw": 0.0, "pitch": 0.0, "label": "TOP" }));
     }
@@ -830,6 +849,7 @@ fn run_3dorbit(s: &mut Session, p: &Value) -> Result<Value> {
         } else {
             cadcraft_render::Orbit3d { yaw: yaw_deg.to_radians(), pitch: pitch_rad, pivot }
         };
+        st.sync_active_orbit();
         let (y, pt, lbl) = (st.orbit.yaw.to_degrees(), st.orbit.pitch.to_degrees(), st.orbit.label());
         s.touch();
         return Ok(json!({ "yaw": y, "pitch": pt, "label": lbl }));
@@ -846,6 +866,7 @@ fn run_3dorbit(s: &mut Session, p: &Value) -> Result<Value> {
     if st.orbit.is_top() {
         st.orbit = cadcraft_render::Orbit3d::default();
     }
+    st.sync_active_orbit();
     let (y, pt, lbl) = (st.orbit.yaw.to_degrees(), st.orbit.pitch.to_degrees(), st.orbit.label());
     s.touch();
     Ok(json!({ "yaw": y, "pitch": pt, "label": lbl }))

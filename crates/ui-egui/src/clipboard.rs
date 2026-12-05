@@ -57,8 +57,7 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
     // Each event with its Shift: the fired chords have none, whatever is held by the time this window reads them.
     let (events, ctrl_v_key) = ctx.input(|i| {
         let own = i.events.iter().filter(|e| matches!(e, egui::Event::Copy | egui::Event::Cut | egui::Event::Paste(_)));
-        let events: Vec<(egui::Event, bool)> =
-            fired.iter().cloned().map(|e| (e, false)).chain(own.map(|e| (e.clone(), i.modifiers.shift))).collect();
+        let events: Vec<(egui::Event, bool)> = fired.iter().cloned().map(|e| (e, false)).chain(own.map(|e| (e.clone(), i.modifiers.shift))).collect();
         let has_paste_ev = events.iter().any(|(e, _)| matches!(e, egui::Event::Paste(_)));
         // egui-winit 0.36 swallows Key::V(pressed: true) on Ctrl+V when the OS clipboard holds an
         // image without text, emitting only Key::V(pressed: false) on key release.
@@ -67,9 +66,7 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                 egui::Event::Key { key: egui::Key::V, pressed: false, repeat: false, modifiers, .. } => {
                     modifiers.command || modifiers.ctrl || i.modifiers.command || i.modifiers.ctrl
                 }
-                egui::Event::Key { key: egui::Key::Insert, pressed: true, repeat: false, modifiers, .. } => {
-                    modifiers.shift || i.modifiers.shift
-                }
+                egui::Event::Key { key: egui::Key::Insert, pressed: true, repeat: false, modifiers, .. } => modifiers.shift || i.modifiers.shift,
                 _ => false,
             });
         (events, ctrl_v)
