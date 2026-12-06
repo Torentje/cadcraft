@@ -163,21 +163,6 @@ pub(super) fn vl_string_search(a: &[Value]) -> R {
     Ok(tail.find(&*pat).map(|b| Value::Int((start + tail[..b].chars().count()) as i32)).unwrap_or_default())
 }
 
-pub(super) fn vl_string_position(a: &[Value]) -> R {
-    arity(a, 2, 4)?;
-    let code = u32::try_from(int(&a[0])?).ok().and_then(char::from_u32);
-    let Some(target) = code else { return Ok(Value::Nil) };
-    let s = string(&a[1])?;
-    let start = a.get(2).filter(|v| !v.is_nil()).map(int).transpose()?.unwrap_or(0).max(0) as usize;
-    let from_end = a.get(3).is_some_and(|v| !v.is_nil());
-    let chars: Vec<char> = s.chars().collect();
-    if start >= chars.len() {
-        return Ok(Value::Nil);
-    }
-    let pos = if from_end { (start..chars.len()).rev().find(|&i| chars[i] == target) } else { (start..chars.len()).find(|&i| chars[i] == target) };
-    Ok(pos.map(|i| Value::Int(i as i32)).unwrap_or_default())
-}
-
 pub(super) fn vl_string_subst(a: &[Value]) -> R {
     arity(a, 3, 4)?;
     let (new, pat, s) = (string(&a[0])?, string(&a[1])?, string(&a[2])?);

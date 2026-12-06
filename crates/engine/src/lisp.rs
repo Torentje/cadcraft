@@ -9,12 +9,14 @@
 pub type BlockSlots = HashMap<Handle, (Arc<cadcraft_doc::Entity>, Option<Handle>)>;
 
 pub mod builtins;
+mod curve;
 mod drawing;
 pub mod eval;
 pub mod input;
 mod objects;
 pub mod read;
 mod startup;
+mod system;
 pub mod value;
 
 use std::collections::HashMap;
@@ -596,6 +598,7 @@ impl Session {
                 input::Answer::Value(v) => return (req, Some(v)),
                 input::Answer::Again(msg) => self.echo(msg),
                 input::Answer::Second(p) => req = input::with_first(&req, p),
+                input::Answer::Ask(next) => req = *next,
             }
         }
         (req, None)
@@ -784,6 +787,12 @@ impl Session {
             input::Answer::Second(p) => {
                 if let Some(r) = self.lisp.run.as_mut() {
                     r.waiting = Some(Need::Get(input::with_first(&req, p)));
+                }
+            }
+            // The prompt goes on as another request (`getfiled`: replace the file, or a name again).
+            input::Answer::Ask(next) => {
+                if let Some(r) = self.lisp.run.as_mut() {
+                    r.waiting = Some(Need::Get(*next));
                 }
             }
         }
@@ -995,6 +1004,10 @@ fn file_key(name: &str) -> String {
     base.strip_suffix(".lsp").map(str::to_string).unwrap_or(base)
 }
 
+#[cfg(test)]
+mod curve_props;
+#[cfg(test)]
+mod curve_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
