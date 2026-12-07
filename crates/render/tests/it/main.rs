@@ -9,6 +9,7 @@ mod dim_text_format;
 mod hatch_fill;
 mod linetype_text;
 mod lwdefault;
+mod missing_xref;
 mod orbit_polyface;
 mod plot_line_styles;
 mod plot_styles;
