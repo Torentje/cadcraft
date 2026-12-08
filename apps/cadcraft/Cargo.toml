@@ -88,7 +88,7 @@ raw-window-handle = { workspace = true }
 hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
 # View ▸ Accessibility ▸ Animation Effects ▸ Use System Setting: Windows' Animation effects
 # setting (system_animations.rs). Already in Cargo.lock through wgpu's DirectX 12 backend.
-windows = { version = "0.62", features = ["UI_ViewManagement", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.101", features = ["UI_ViewManagement", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
 # One CADCraft per sign-in: later launches hand their files over an AF_UNIX socket
 # (single_instance.rs). Already in Cargo.lock through zbus.
 uds_windows = "1.2.1"
