@@ -35,6 +35,7 @@ pub(crate) use offset::offset_polyline;
 use offset::{OffsetM, run_offset};
 use oops::run_oops;
 pub(crate) use oops::{Erased, erase_kept};
+pub use select_then::applied_scale_factor;
 use select_then::{DisplaceM, Op, SelectThen};
 use stretch::{StretchM, run_stretch};
 pub(crate) use transform::{at_elevation, holds_ole_frame, ole_refusal, refuse_ole_frames, scale_entities, transform_entities};
