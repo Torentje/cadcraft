@@ -761,9 +761,7 @@ pub fn submit(app: &mut CadApp) {
     crate::context_menu::note_input(app, &text);
     let was_inquiry = app.session.running.as_ref().is_some_and(|r| r.id == "xdlist" || r.id == "list");
     if text.is_empty() {
-        if let Err(e) = app.session.input(Input::Enter) {
-            app.session.echo(e.to_string());
-        }
+        app.cmdline("");
         if was_inquiry && !app.session.prompting() {
             app.cmd.expanded = true;
         }
