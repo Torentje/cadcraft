@@ -381,7 +381,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("open", "Open...", run_open)
             .menu(&["File", "Open..."])
             .key("Cmd+O")
-            .params("{path} | {data: base64, name} → {index, entities?, warnings: what reading left out}")
+            .params("{path} | {data: base64, name} → {index, entities?, warnings: what reading left out, view_refused: too large to fit in a view}")
             .enabled(always)
             .noundo(),
         CommandSpec::new("whohas", "Who Has", run_whohas)
@@ -673,10 +673,12 @@ fn opened(s: &Session, i: usize, entities: bool) -> Value {
     let lock_holder = d.and_then(|st| st.lock_holder.clone());
     // Opened on the view it was saved at: a viewer keeps it instead of fitting the extents.
     let saved_view = d.is_some_and(|st| crate::view::saved_view(&st.doc).is_some());
+    // Too large to fit in a view (the command line said so): a viewer doesn't fit it again.
+    let view_refused = d.is_some_and(|st| st.open_fit_refused);
     if entities {
-        json!({ "index": i, "entities": d.map(|st| st.doc.entity_count()), "warnings": warnings, "saved_view": saved_view, "read_only": read_only, "lock_info": lock_info, "lock_holder": lock_holder })
+        json!({ "index": i, "entities": d.map(|st| st.doc.entity_count()), "warnings": warnings, "saved_view": saved_view, "view_refused": view_refused, "read_only": read_only, "lock_info": lock_info, "lock_holder": lock_holder })
     } else {
-        json!({ "index": i, "warnings": warnings, "saved_view": saved_view, "read_only": read_only, "lock_info": lock_info, "lock_holder": lock_holder })
+        json!({ "index": i, "warnings": warnings, "saved_view": saved_view, "view_refused": view_refused, "read_only": read_only, "lock_info": lock_info, "lock_holder": lock_holder })
     }
 }
 
