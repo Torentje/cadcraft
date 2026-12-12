@@ -40,23 +40,30 @@ impl Session {
         let ext = if ext.is_empty() {
             let lim = self.zoom_limits()?;
             if orbit.is_top() {
-                lim
+                Some(lim)
             } else {
-                Bounds2::from_points([
+                let pts = [
                     orbit.project(Vec2::new(lim.min.x, lim.min.y).to3(0.0)),
                     orbit.project(Vec2::new(lim.max.x, lim.min.y).to3(0.0)),
                     orbit.project(Vec2::new(lim.max.x, lim.max.y).to3(0.0)),
                     orbit.project(Vec2::new(lim.min.x, lim.max.y).to3(0.0)),
-                ])
+                ];
+                if pts.iter().all(|p| p.is_finite()) {
+                    let projected = Bounds2::from_points(pts);
+                    ((projected.max.x - projected.min.x).is_finite() && (projected.max.y - projected.min.y).is_finite())
+                        .then_some(projected)
+                } else {
+                    None
+                }
             }
         } else {
-            ext
+            Some(ext)
         };
         let st = self.state_mut()?;
         let aspect = st.zoom_aspect(w / h.max(1.0));
         let twist = st.zoom_frame().twist;
         // As ZOOM's other fits: extents a view can't hold keep the view, and say so (#3812).
-        let refused = match View::twisted_box_whole(ext, twist) {
+        let refused = match ext.and_then(|ext| View::twisted_box_whole(ext, twist)) {
             None => Some(Refused::TooLarge),
             Some((center, bw, bh)) => {
                 let height = with_margin(bh.max(bw / aspect.max(1e-6)).max(1e-6), 1.05);
