@@ -20,6 +20,8 @@ pub const FILES: &[&str] = &[
     "vbaide",
     "netload",
     "attach",
+    "attin",
+    "attout",
     "blocklibimport",
     "blocklibrary",
     "audit",
