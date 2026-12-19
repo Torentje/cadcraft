@@ -65,9 +65,11 @@ pub enum Preference {
     Afrikaans,
     #[serde(rename = "fi")]
     Finnish,
+    #[serde(rename = "bn")]
+    Bangla,
 }
 impl Preference {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::Auto,
         Self::English,
         Self::Greek,
@@ -95,12 +97,13 @@ impl Preference {
         Self::Tamil,
         Self::Afrikaans,
         Self::Finnish,
+        Self::Bangla,
     ];
 
     /// Every preference in the order the Interface Language dialog lists them: Auto, then English
     /// (the source language), then the rest by the language's own name with accents folded, so
     /// Čeština sits under C and Magyar under M. Names in other scripts follow the Latin ones in
-    /// code point order: Greek, Cyrillic, Hebrew, Arabic, Tamil, Georgian, then the CJK languages.
+    /// code point order: Greek, Cyrillic, Hebrew, Arabic, Bangla, Tamil, Georgian, then the CJK languages.
     /// The order follows the registry's native name even where the dialog shows an English label
     /// instead (Korean without a Hangul face), so the list does not reorder when a font appears.
     pub fn for_picker() -> Vec<Self> {
@@ -152,6 +155,7 @@ impl Preference {
             Self::Tamil => "ta",
             Self::Afrikaans => "af",
             Self::Finnish => "fi",
+            Self::Bangla => "bn",
         }
     }
 
@@ -218,6 +222,14 @@ impl Preference {
             }
             Self::Afrikaans => "Afrikaans",
             Self::Finnish => "Suomi",
+            // Its letters need a Bangla font, loaded only in the Bangla interface, as for Tamil.
+            Self::Bangla => {
+                if crate::theme::shows_bangla(CURRENT.with(Cell::get)) {
+                    "বাংলা"
+                } else {
+                    "Bangla"
+                }
+            }
         }
     }
 
@@ -259,6 +271,7 @@ impl Preference {
             Self::Afrikaans => "af",
             Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available)).unwrap_or("en"),
             Self::Finnish => "fi",
+            Self::Bangla => "bn",
         }
     }
 }
@@ -274,7 +287,7 @@ pub struct Language {
     catalog: OnceLock<Catalog<'static>>,
 }
 
-pub static LANGUAGES: [Language; 26] = [
+pub static LANGUAGES: [Language; 27] = [
     Language { code: "en", name: "English", source: "", plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
     Language { code: "pl", name: "Polski", source: include_str!("i18n/pl.tsv"), plural: plural_pl, plural_forms: 3, catalog: OnceLock::new() },
     // Greek: one for exactly 1; other for zero and all other integer counts.
@@ -356,6 +369,12 @@ pub static LANGUAGES: [Language; 26] = [
     },
     // Afrikaans integer plurals follow the English rule: one (1), other.
     Language { code: "af", name: "Afrikaans", source: include_str!("i18n/af.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
+    // বাংলা (Bangla) keeps a noun unchanged after a counted number ("৩টি কমিট"), so like Korean it
+    // has one form. Its letters come from an installed Bangla font or the craft-fonts `Beng` face
+    // (`theme::can_show`).
+    Language {
+        code: "bn", name: "বাংলা", source: include_str!("i18n/bn.tsv"), plural: plural_ko, plural_forms: 1, catalog: OnceLock::new()
+    },
     // Finnish plurals follow the English rule: one (1), other (partitive singular after the number).
     Language { code: "fi", name: "Suomi", source: include_str!("i18n/fi.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
 ];
@@ -652,6 +671,7 @@ mod picker_order_tests {
         assert!(pos(Preference::Swedish) < pos(Preference::Vietnamese), "Tiếng Việt sorts under T");
         assert!(pos(Preference::Vietnamese) < pos(Preference::Turkish), "Tiếng comes before Türkçe");
         assert!(pos(Preference::Arabic) < pos(Preference::Tamil) && pos(Preference::Tamil) < pos(Preference::Georgian), "தமிழ் sorts by code point");
+        assert!(pos(Preference::Arabic) < pos(Preference::Bangla) && pos(Preference::Bangla) < pos(Preference::Tamil), "বাংলা sorts by code point");
         assert_eq!(name_sort_key("Türkçe"), "turkce");
     }
 }
