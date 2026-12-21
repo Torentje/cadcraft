@@ -11,6 +11,8 @@ use cadcraft_doc::{Drawing, EntityKind, Handle, Image, Raster};
 use cadcraft_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
+mod paste;
+
 use super::file::base64_decode;
 use super::{CommandSpec, bad, point_value, str_param};
 use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step};
@@ -46,6 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
                  path, pixels: [w, h], size: [w, h]}",
             )
             .interactive(|_| Ok(Box::new(ImageAttachM::default()))),
+        paste::spec(),
         CommandSpec::new("image", "Raster Images", run_image)
             .alias(&["im"])
             .params("{} → {images: [{name, path, foundAt, status: Loaded|Not Found|Not loaded, references, pixels?: [w, h]}]}")
@@ -208,11 +211,22 @@ pub fn preload_images(d: &mut Drawing, doc_path: Option<&str>) {
         collect(&b.entities);
     }
 
+    let mut kept_bytes = d.rasters.bytes();
     for (path, img) in to_load {
         if let Some(bytes) = resolve_image_bytes(d, &img, doc_path) {
             if d.rasters.get(&path).is_some() {
                 d.image_assets.insert(path, Arc::new(bytes));
-            } else if let Ok(r) = decode(&bytes) {
+                continue;
+            }
+            if kept_bytes >= MAX_LOADED_BYTES || kept_bytes.saturating_add(bmp_bytes(&bytes)) > MAX_LOADED_BYTES {
+                continue;
+            }
+            if let Ok(r) = decode(&bytes) {
+                let r_bytes = bytes_of(&r);
+                if kept_bytes.saturating_add(r_bytes) > MAX_LOADED_BYTES {
+                    continue;
+                }
+                kept_bytes = kept_bytes.saturating_add(r_bytes);
                 d.rasters.insert(&path, Arc::new(r));
                 d.image_assets.insert(path, Arc::new(bytes));
             }
@@ -291,6 +305,38 @@ fn bytes_of(r: &Raster) -> u64 {
     u64::try_from(r.rgba().len()).unwrap_or(u64::MAX)
 }
 
+/// Whether one more OLE picture, `key` of `bytes` pixel bytes, can be added to `d` within the limits a drawing opens
+/// under ([`MAX_LOADED_BYTES`] of pixels, [`MAX_IMAGE_FILES`] objects): a picture that opening would leave out is refused
+/// where it is pasted, not lost when the drawing is saved and reopened. A picture the drawing already holds costs nothing.
+fn ole_room(d: &Drawing, key: cadcraft_doc::OleKey, bytes: u64, max_bytes: u64, max_objects: usize) -> std::result::Result<(), String> {
+    if d.rasters.get_ole(key).is_some() {
+        return Ok(());
+    }
+    let layouts = d.layouts.iter().map(|l| &l.entities);
+    let blocks = d.blocks.values().map(|b| &b.entities);
+    let keys: std::collections::HashSet<_> = std::iter::once(&d.model)
+        .chain(layouts)
+        .chain(blocks)
+        .flat_map(|store| store.iter())
+        .filter_map(|e| match &e.kind {
+            EntityKind::Unknown(u) if u.is_ole_frame() => cadcraft_doc::ole_key(&u.tags),
+            _ => None,
+        })
+        .collect();
+    if keys.len() >= max_objects {
+        return Err(format!("the drawing already has {max_objects} OLE pictures, the most that are shown when it is opened"));
+    }
+    if d.rasters.bytes().saturating_add(bytes) > max_bytes {
+        return Err(format!("the pictures of the drawing would take more than {} MB, the most that are shown when it is opened", max_bytes >> 20));
+    }
+    Ok(())
+}
+
+/// [`ole_room`] under the limits of opening.
+pub(crate) fn check_ole_room(d: &Drawing, key: cadcraft_doc::OleKey, r: &Raster) -> std::result::Result<(), String> {
+    ole_room(d, key, bytes_of(r), MAX_LOADED_BYTES, MAX_IMAGE_FILES)
+}
+
 /// Load the images of drawing `i`, just opened. Those that can't be loaded are reported and
 /// stay crossed-out frames; opening never fails over an image.
 pub(crate) fn after_open(s: &mut Session, i: usize) {
@@ -319,6 +365,18 @@ pub(crate) fn after_open(s: &mut Session, i: usize) {
     for n in notes {
         s.echo(n);
     }
+}
+
+/// The bytes of pixels a BMP file will decode to, from its header (width and height at bytes 18 and 22, or 16 bits each
+/// at 18 and 20 in the 12-byte header of the oldest bitmaps); 0 when it has none, which leaves the decision to the decoder.
+fn bmp_bytes(file: &[u8]) -> u64 {
+    let field =
+        |at: usize| file.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, |b: [u8; 4]| u64::from(i32::from_le_bytes(b).unsigned_abs()));
+    let short = |at: usize| file.get(at..at + 2).and_then(|b| b.try_into().ok()).map_or(0, |b: [u8; 2]| u64::from(u16::from_le_bytes(b)));
+    if field(14) == 12 {
+        return short(18).saturating_mul(short(20)).saturating_mul(4);
+    }
+    field(18).saturating_mul(field(22)).saturating_mul(4)
 }
 
 /// Decode the picture of each OLE object of `d` that holds a bitmap into `rasters`, under
@@ -357,7 +415,15 @@ fn load_ole_pictures(d: &Drawing, rasters: &mut cadcraft_doc::Rasters) -> (bool,
         // through `decode`, which holds a decoder that panics on a damaged bitmap to this one picture.
         let played = cadcraft_doc::ole_emf_bytes(&data).and_then(|emf| cadcraft_render::emf::rasterize_checked(&emf));
         let partial = played.as_ref().is_some_and(|(_, partial)| *partial);
-        let picture = played.map(|(r, _)| r).or_else(|| cadcraft_doc::ole_bitmap_file(&data).and_then(|file| decode(&file).ok()));
+        let picture = played.map(|(r, _)| r).or_else(|| {
+            let file = cadcraft_doc::ole_bitmap_file(&data)?;
+            // The size the bitmap will have is in its header: one that cannot fit is not decoded to find that out.
+            if kept_bytes.saturating_add(bmp_bytes(&file)) > MAX_LOADED_BYTES {
+                left_out += 1;
+                return None;
+            }
+            decode(&file).ok()
+        });
         let Some(r) = picture else { continue };
         // One that does not fit is left out, and counts for nothing; a smaller one after it may still fit.
         let bytes = bytes_of(&r);
@@ -381,6 +447,29 @@ fn load_ole_pictures(d: &Drawing, rasters: &mut cadcraft_doc::Rasters) -> (bool,
         notes.push(format!("{in_part} OLE picture(s) shown in part: the metafile has more to draw than one picture is given time for"));
     }
     (added, kept_bytes, notes)
+}
+
+/// Drop the pictures of OLE objects that `d` no longer holds (an xref was detached).
+pub(crate) fn prune_pictures(d: &mut Drawing) {
+    let model = std::iter::once(&d.model);
+    let layouts = d.layouts.iter().map(|l| &l.entities);
+    let blocks = d.blocks.values().map(|b| &b.entities);
+    let used: std::collections::HashSet<cadcraft_doc::OleKey> = model
+        .chain(layouts)
+        .chain(blocks)
+        .flat_map(|store| store.iter())
+        .filter_map(|e| if let EntityKind::Unknown(u) = &e.kind { cadcraft_doc::ole_key(&u.tags) } else { None })
+        .collect();
+    d.rasters.retain_ole(|k| used.contains(&k));
+}
+
+/// Decode the pictures of the OLE objects that `d` holds now, after objects came in from another drawing (an xref loaded,
+/// reloaded or saved back): the entities are copied but their pixels are not.
+pub(crate) fn load_pictures_of(d: &mut Drawing) {
+    let mut rasters = d.rasters.clone();
+    if load_ole_pictures(d, &mut rasters).0 {
+        d.rasters = rasters;
+    }
 }
 
 /// Read and decode into `rasters` the files of `paths` that are not in it yet, for a drawing at
@@ -786,10 +875,11 @@ fn run_imageadjust(s: &mut Session, p: &Value) -> Result<Value> {
     let c = p.get("contrast").and_then(Value::as_u64).map(|x| x.clamp(0, 100) as u8);
     let f = p.get("fade").and_then(Value::as_u64).map(|x| x.clamp(0, 100) as u8);
 
+    let any_change = b.is_some() || c.is_some() || f.is_some();
     let space = s.space();
     let d = s.doc_mut()?;
     let mut modified = 0;
-    if let Some(store) = d.space_mut(&space) {
+    if any_change && let Some(store) = d.space_mut(&space) {
         for h in hs {
             store.modify(h, |e| {
                 if let EntityKind::Image(img) = &mut e.kind {
@@ -885,11 +975,15 @@ impl ImageAttachM {
                 None
             }
         });
+        let kept_bytes = s.doc().map(|d| d.rasters.bytes()).unwrap_or(0);
         if let Some(b) = bytes
+            && kept_bytes.saturating_add(bmp_bytes(&b)) <= MAX_LOADED_BYTES
             && let Ok(r) = decode(&b)
         {
             self.size = Vec2::new(f64::from(r.width()), f64::from(r.height()));
-            if let Ok(d) = s.doc_mut() {
+            if let Ok(d) = s.doc_mut()
+                && d.rasters.bytes().saturating_add(bytes_of(&r)) <= MAX_LOADED_BYTES
+            {
                 d.rasters.insert(&self.path, Arc::new(r));
                 d.store_image_asset(&self.path, b);
             }
@@ -905,14 +999,18 @@ impl ImageAttachM {
     }
 
     fn corner_scale(&self, s: &Session, p: Vec2) -> f64 {
+        if !p.is_finite() || !self.at.is_finite() {
+            return self.default_scale(s);
+        }
         let dx = (p.x - self.at.x).abs();
         let dy = (p.y - self.at.y).abs();
-        if dx < 1e-6 && dy < 1e-6 {
+        if !dx.is_finite() || !dy.is_finite() || (dx < 1e-6 && dy < 1e-6) {
             return self.default_scale(s);
         }
         let sx = dx / self.size.x.max(1.0);
         let sy = dy / self.size.y.max(1.0);
-        sx.max(sy).max(1e-6)
+        let scale = sx.max(sy);
+        if scale.is_finite() { scale.max(1e-6) } else { self.default_scale(s) }
     }
 }
 
@@ -954,7 +1052,7 @@ impl Interactive for ImageAttachM {
                 _ => Ok(Step::Continue),
             },
             AttachStage::InsertPoint => match i {
-                Input::Point(p) => {
+                Input::Point(p) if p.is_finite() => {
                     self.at = p;
                     self.stage = AttachStage::Scale;
                     Ok(Step::Continue)
@@ -965,7 +1063,9 @@ impl Interactive for ImageAttachM {
                     Ok(Step::Continue)
                 }
                 Input::Text(t) => {
-                    if let Some(p) = crate::prompt::parse_point(&t, Vec2::ZERO) {
+                    if let Some(p) = crate::prompt::parse_point(&t, Vec2::ZERO)
+                        && p.is_finite()
+                    {
                         self.at = p;
                         self.stage = AttachStage::Scale;
                     }
@@ -976,19 +1076,22 @@ impl Interactive for ImageAttachM {
             AttachStage::Scale => {
                 let def_scale = self.default_scale(s);
                 match i {
-                    Input::Point(p) => {
+                    Input::Point(p) if p.is_finite() => {
                         self.scale = self.corner_scale(s, p);
                     }
                     Input::Text(t) => {
                         if let Ok(n) = t.trim().parse::<f64>()
                             && n.is_finite()
                             && n > 0.0
+                            && (def_scale * n).is_finite()
                         {
                             self.scale = (def_scale * n).max(1e-9);
-                        } else if let Some(p) = crate::prompt::parse_point(&t, self.at) {
+                        } else if let Some(p) = crate::prompt::parse_point(&t, self.at)
+                            && p.is_finite()
+                        {
                             self.scale = self.corner_scale(s, p);
                         } else {
-                            self.scale = def_scale;
+                            return Ok(Step::Continue);
                         }
                     }
                     Input::Enter => {
@@ -996,7 +1099,11 @@ impl Interactive for ImageAttachM {
                     }
                     _ => return Ok(Step::Continue),
                 }
-                let width = (self.size.x.max(1.0) * self.scale).max(1e-6);
+                let width = self.size.x.max(1.0) * self.scale;
+                if !width.is_finite() {
+                    return Err(bad(ID, "scale produces a non-finite width"));
+                }
+                let width = width.max(1e-6);
                 run_imageattach(
                     s,
                     &json!({
@@ -1011,7 +1118,7 @@ impl Interactive for ImageAttachM {
         }
     }
     fn preview(&self, s: &Session, c: Vec2) -> Vec<EntityKind> {
-        if self.path.is_empty() {
+        if self.path.is_empty() || !c.is_finite() {
             return Vec::new();
         }
         let size = if self.size.x > 1.0 && self.size.y > 1.0 { self.size } else { Vec2::new(100.0, 100.0) };
@@ -1064,8 +1171,24 @@ impl Interactive for ImageAdjustM {
     }
     fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
         let b = match i {
-            Input::Text(t) => t.trim().parse::<u64>().ok(),
-            _ => None,
+            Input::Enter => None,
+            Input::Text(t) => {
+                let t = t.trim();
+                if t.is_empty() {
+                    None
+                } else {
+                    let Ok(val) = t.parse::<u64>() else {
+                        s.echo("Enter a brightness between 0 and 100.");
+                        return Ok(Step::Continue);
+                    };
+                    if val > 100 {
+                        s.echo("Brightness must be between 0 and 100.");
+                        return Ok(Step::Continue);
+                    }
+                    Some(val)
+                }
+            }
+            _ => return Ok(Step::Continue),
         };
         let handles: Vec<String> = self.hs.iter().map(|h| h.hex()).collect();
         run_imageadjust(s, &json!({ "handles": handles, "brightness": b }))?;
@@ -1109,6 +1232,27 @@ mod tests {
         assert!(results.iter().all(std::result::Result::is_err), "none of these files exists");
     }
 
+    #[test]
+    fn a_bitmaps_pixel_bytes_come_from_its_header() {
+        let mut file = vec![0u8; 54];
+        file[18..22].copy_from_slice(&1000i32.to_le_bytes());
+        file[22..26].copy_from_slice(&(-2000i32).to_le_bytes());
+        assert_eq!(bmp_bytes(&file), 1000 * 2000 * 4, "a top-down bitmap has a negative height");
+        assert_eq!(bmp_bytes(&[0u8; 10]), 0);
+    }
+
+    #[test]
+    fn the_oldest_bitmap_header_has_sixteen_bit_sizes() {
+        // 1 x 1: the 32-bit fields read over a 12-byte header would give a size of billions.
+        let mut file = vec![0u8; 14 + 12 + 4];
+        file[14..18].copy_from_slice(&12u32.to_le_bytes());
+        file[18..20].copy_from_slice(&1u16.to_le_bytes());
+        file[20..22].copy_from_slice(&1u16.to_le_bytes());
+        file[22..24].copy_from_slice(&1u16.to_le_bytes());
+        file[24..26].copy_from_slice(&24u16.to_le_bytes());
+        assert_eq!(bmp_bytes(&file), 4);
+    }
+
     /// The pictures of OLE objects count against the limit the image files share: with it already used up, no file is
     /// started, and the refusal says why (not that the file is missing).
     #[test]
@@ -1119,5 +1263,21 @@ mod tests {
         let results = decode_files(&["a.png"], None, 0);
         let reason = results.into_iter().next().and_then(std::result::Result::err).unwrap_or_default();
         assert!(!reason.contains("more than"), "{reason}");
+    }
+
+    /// A picture that opening would leave out (past the pixel memory limit, or past the number of objects) is refused,
+    /// and one the drawing already holds is not counted again.
+    #[test]
+    fn an_ole_picture_is_added_only_where_opening_would_show_it() {
+        let tag = |value: &str| cadcraft_doc::RawTag { code: 310, value: value.into() };
+        let key = cadcraft_doc::ole_key(&[tag(&"AB".repeat(300))]).unwrap();
+        let mut d = Drawing::new_imperial();
+        assert!(ole_room(&d, key, 16, 16, 1).is_ok(), "room for exactly this one");
+        assert!(ole_room(&d, key, 17, 16, 1).is_err(), "one byte past the memory limit");
+        assert!(ole_room(&d, key, 16, 16, 0).is_err(), "no object may be added");
+        d.rasters.insert_ole(key, Arc::new(Raster::new(2, 2, vec![0; 16]).unwrap()));
+        assert!(ole_room(&d, key, 16, 16, 0).is_ok(), "a picture already held costs nothing");
+        let other = cadcraft_doc::ole_key(&[tag(&"CD".repeat(300))]).unwrap();
+        assert!(ole_room(&d, other, 1, 16, 5).is_err(), "the held picture's bytes count against the limit");
     }
 }

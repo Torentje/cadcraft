@@ -45,6 +45,8 @@ pub fn mirror(app: &CadApp, ctx: &egui::Context) {
 pub enum ShortcutAction {
     Command(&'static str),
     PasteTable(String),
+    /// A picture on the system clipboard (a screenshot), as PNG file contents.
+    PasteImage(Vec<u8>),
 }
 
 /// The actions the Cut/Copy/Paste events of this frame ask for. Pasted DXF text that isn't our
@@ -55,24 +57,51 @@ pub enum ShortcutAction {
 /// come before this window's own.
 pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::Event>) -> Vec<ShortcutAction> {
     // Each event with its Shift: the fired chords have none, whatever is held by the time this window reads them.
-    let (events, ctrl_v_key) = ctx.input(|i| {
-        let own = i.events.iter().filter(|e| matches!(e, egui::Event::Copy | egui::Event::Cut | egui::Event::Paste(_)));
-        let events: Vec<(egui::Event, bool)> = fired.iter().cloned().map(|e| (e, false)).chain(own.map(|e| (e.clone(), i.modifiers.shift))).collect();
-        let has_paste_ev = events.iter().any(|(e, _)| matches!(e, egui::Event::Paste(_)));
-        // egui-winit 0.36 swallows Key::V(pressed: true) on Ctrl+V when the OS clipboard holds an
-        // image without text, emitting only Key::V(pressed: false) on key release.
-        let ctrl_v = !has_paste_ev
-            && i.events.iter().any(|e| match e {
-                egui::Event::Key { key: egui::Key::V, pressed: false, repeat: false, modifiers, .. } => {
-                    modifiers.command || modifiers.ctrl || i.modifiers.command || i.modifiers.ctrl
+    let (events, has_paste_ev, saw_v_press, saw_v_release, saw_shift_insert) = ctx.input(|i| {
+        let own = i.events.iter().filter(|e| matches!(e, egui::Event::Copy | egui::Event::Cut | egui::Event::Paste(_) | egui::Event::PasteImage(_)));
+        let events: Vec<(egui::Event, bool)> = fired.into_iter().map(|e| (e, false)).chain(own.map(|e| (e.clone(), i.modifiers.shift))).collect();
+        let has_paste_ev = events.iter().any(|(e, _)| matches!(e, egui::Event::Paste(_) | egui::Event::PasteImage(_)));
+        let mut saw_v_press = false;
+        let mut saw_v_release = false;
+        let mut saw_shift_insert = false;
+        for e in &i.events {
+            match e {
+                egui::Event::Key { key: egui::Key::V, pressed: true, repeat: false, modifiers, .. }
+                    if modifiers.command || modifiers.ctrl || i.modifiers.command || i.modifiers.ctrl =>
+                {
+                    saw_v_press = true;
                 }
-                egui::Event::Key { key: egui::Key::Insert, pressed: true, repeat: false, modifiers, .. } => modifiers.shift || i.modifiers.shift,
-                _ => false,
-            });
-        (events, ctrl_v)
+                egui::Event::Key { key: egui::Key::V, pressed: false, repeat: false, modifiers, .. }
+                    if modifiers.command || modifiers.ctrl || i.modifiers.command || i.modifiers.ctrl =>
+                {
+                    saw_v_release = true;
+                }
+                egui::Event::Key { key: egui::Key::Insert, pressed: true, repeat: false, modifiers, .. } if modifiers.shift || i.modifiers.shift => {
+                    saw_shift_insert = true;
+                }
+                _ => {}
+            }
+        }
+        (events, has_paste_ev, saw_v_press, saw_v_release, saw_shift_insert)
     });
+    if saw_v_press {
+        app.paste.suppress_v_release = false;
+    }
+    let was_suppressed = if saw_v_release { std::mem::replace(&mut app.paste.suppress_v_release, false) } else { false };
+    let from_request_paste = !app.paste.sent.is_empty();
+    if has_paste_ev && !saw_v_release && !from_request_paste {
+        app.paste.suppress_v_release = true;
+    }
+    // egui-winit 0.36 swallows Key::V(pressed: true) on Ctrl+V when the OS clipboard holds an
+    // image without text, emitting only Key::V(pressed: false) on key release.
+    let ctrl_v_key = !has_paste_ev && ((saw_v_release && !was_suppressed) || saw_shift_insert);
     let mut out = Vec::new();
-    if ctrl_v_key && try_load_os_clipboard_image(app) {
+    if ctrl_v_key
+        && !crate::framework::widget_has_keyboard(ctx)
+        && app.cmd.buffer.is_empty()
+        && !app.session.prompting()
+        && try_load_os_clipboard_image(app)
+    {
         app.paste.cancel();
         out.push(ShortcutAction::Command("pasteclip"));
     }
@@ -86,15 +115,8 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                 // `Paste`. It completes the held command only if the command asked for that
                 // request; otherwise it answers one whose command is gone and pastes nothing. With
                 // no such request it is an ordinary Ctrl+V.
-                let answered = app.paste.sent.first().filter(|r| r.frame < app.paste.frame).map(|r| r.id);
-                if answered.is_some() {
-                    app.paste.sent.remove(0);
-                }
-                let mine = app.paste.wait.as_ref().is_some_and(|(_, id, _)| answered == Some(*id));
-                let held = if mine { app.paste.wait.take().map(|(p, _, _)| p) } else { None };
-                if held.is_none() && answered.is_some() {
-                    continue;
-                }
+                let (answered, held) = take_answer(app);
+                let stale = held.is_none() && answered.is_some();
                 let h = hash(&text);
                 let is_own = ctx.data(|d| d.get_temp::<u64>(text_id())) == Some(h);
                 let clean = text.replace("\r\n", " ").replace(['\r', '\n'], " ");
@@ -104,11 +126,14 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                     || t.starts_with('(')
                     || t.starts_with('!')
                     || cadcraft_engine::is_bare_lisp_prefix(t);
-                if !is_own
+                // Check TSV tables before `load_system_text`, which also parses TSV and would otherwise
+                // mark the payload as `is_dxf = true`.
+                if !stale
+                    && !is_own
                     && !shift
                     && !typing_in_cmd
                     && cadcraft_engine::cmd::table::is_tsv_table(&text)
-                    && (held.is_none() || held.as_ref().is_some_and(|p| p.id == "pasteclip"))
+                    && held.as_ref().is_none_or(|p| p.id == "pasteclip")
                 {
                     out.push(ShortcutAction::PasteTable(text));
                     continue;
@@ -122,22 +147,64 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                 } else {
                     false
                 };
+                if stale {
+                    continue;
+                }
+                // Text that is not ours (cells copied in a spreadsheet come with text and a picture) while there is nothing
+                // to paste from the drawing: the picture on the clipboard, when it has one.
+                if !is_dxf
+                    && !shift
+                    && !typing_in_cmd
+                    && app.session.clipboard.is_empty()
+                    && held.as_ref().is_none_or(|p| p.id == "pasteclip")
+                    // Cells copied in a spreadsheet are several lines or columns of text; the clipboard is not read for
+                    // a picture beside one word.
+                    && text.contains(['\t', '\n'])
+                    && let Some(png) = system_picture().and_then(|i| png_of(&i))
+                {
+                    out.push(ShortcutAction::PasteImage(png));
+                    continue;
+                }
                 // A paste asked for from a menu or the command line is the command that was held.
                 match held {
                     Some(p) if p.line.is_some() => run_now(app, p),
                     Some(p) => out.push(ShortcutAction::Command(p.id)),
                     None => {
-                        let is_img = !is_own && !is_dxf && !typing_in_cmd && try_load_os_clipboard_image(app);
-                        let paste_to_cmd = !is_own && !is_dxf && !is_img && !t.is_empty() && (app.session.clipboard.is_empty() || typing_in_cmd);
+                        let paste_to_cmd = !is_own && !is_dxf && !t.is_empty() && (app.session.clipboard.is_empty() || typing_in_cmd);
                         if paste_to_cmd {
                             app.cmd.buffer.push_str(&clean);
                             app.cmd.note_typing();
-                        } else if is_img {
-                            out.push(ShortcutAction::Command("pasteclip"));
                         } else {
                             out.push(ShortcutAction::Command(paste_cmd()));
                         }
                     }
+                }
+            }
+            egui::Event::PasteImage(image) => {
+                // Ctrl+V with a picture on the clipboard: not text, so no `Paste` comes with it. It can also answer a held
+                // paste (a menu Paste asked the window for the clipboard): that request is done, so its timeout does not
+                // run `pasteclip` over the picture's prompt.
+                let (answered, held) = take_answer(app);
+                // An answer to a paste that was given up (escaped, or another command started) pastes nothing.
+                if held.is_none() && answered.is_some() {
+                    continue;
+                }
+                // A paste other than the plain one asked for (Paste as Block, Paste to Original Coordinates, or one typed)
+                // runs as asked, as it does for text; the picture is the plain paste's.
+                match held {
+                    Some(p) if p.id != "pasteclip" && p.line.is_some() => {
+                        run_now(app, p);
+                        continue;
+                    }
+                    Some(p) if p.id != "pasteclip" => {
+                        out.push(ShortcutAction::Command(p.id));
+                        continue;
+                    }
+                    _ => {}
+                }
+                match png_of(&image) {
+                    Some(png) => out.push(ShortcutAction::PasteImage(png)),
+                    None => app.session.echo("The picture on the clipboard can't be pasted.".to_string()),
                 }
             }
             _ => {}
@@ -187,9 +254,8 @@ fn store_rgba_in_session(app: &mut CadApp, mut rgba: image::RgbaImage) -> bool {
 pub fn try_load_os_clipboard_image(app: &mut CadApp) -> bool {
     if let Ok(mut cb) = arboard::Clipboard::new()
         && let Ok(img) = cb.get_image()
+        && fits([img.width, img.height])
         && let (Ok(width), Ok(height)) = (u32::try_from(img.width), u32::try_from(img.height))
-        && width > 0
-        && height > 0
         && let Some(rgba) = image::RgbaImage::from_raw(width, height, img.bytes.into_owned())
         && store_rgba_in_session(app, rgba)
     {
@@ -203,6 +269,27 @@ pub fn try_load_os_clipboard_image(app: &mut CadApp) -> bool {
 }
 
 #[cfg(target_os = "windows")]
+fn decode_bounded_clipboard_image(bytes: &[u8]) -> Option<image::RgbaImage> {
+    const MAX_CLIPBOARD_IMAGE_BYTES: usize = 64 * 1024 * 1024;
+    if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_IMAGE_BYTES {
+        return None;
+    }
+    let (w, h) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_dimensions().ok()?;
+    if !fits([w as usize, h as usize]) {
+        return None;
+    }
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(MAX_PICTURE_BYTES as u64);
+    reader.limits(limits);
+    let dyn_img = reader.decode().ok()?;
+    if !fits([dyn_img.width() as usize, dyn_img.height() as usize]) {
+        return None;
+    }
+    Some(dyn_img.to_rgba8())
+}
+
+#[cfg(target_os = "windows")]
 fn try_load_windows_clipboard_image(app: &mut CadApp) -> bool {
     use clipboard_win::{Clipboard, Getter, raw};
     let Ok(_clip) = Clipboard::new_attempts(10) else { return false };
@@ -211,9 +298,8 @@ fn try_load_windows_clipboard_image(app: &mut CadApp) -> bool {
         if let Some(fmt) = clipboard_win::register_format(fmt_name) {
             let mut buf = Vec::new();
             if raw::get_vec(fmt.get(), &mut buf).is_ok()
-                && !buf.is_empty()
-                && let Ok(dyn_img) = image::load_from_memory(&buf)
-                && store_rgba_in_session(app, dyn_img.to_rgba8())
+                && let Some(rgba) = decode_bounded_clipboard_image(&buf)
+                && store_rgba_in_session(app, rgba)
             {
                 return true;
             }
@@ -222,9 +308,8 @@ fn try_load_windows_clipboard_image(app: &mut CadApp) -> bool {
 
     let mut bmp_bytes = Vec::new();
     if clipboard_win::formats::Bitmap.read_clipboard(&mut bmp_bytes).is_ok()
-        && !bmp_bytes.is_empty()
-        && let Ok(dyn_img) = image::load_from_memory(&bmp_bytes)
-        && store_rgba_in_session(app, dyn_img.to_rgba8())
+        && let Some(rgba) = decode_bounded_clipboard_image(&bmp_bytes)
+        && store_rgba_in_session(app, rgba)
     {
         return true;
     }
@@ -268,8 +353,8 @@ fn try_load_windows_clipboard_image(app: &mut CadApp) -> bool {
                 bmp.extend_from_slice(&[0u8; 4]);
                 bmp.extend_from_slice(&offset.to_le_bytes());
                 bmp.extend_from_slice(&dib);
-                if let Ok(dyn_img) = image::load_from_memory(&bmp)
-                    && store_rgba_in_session(app, dyn_img.to_rgba8())
+                if let Some(rgba) = decode_bounded_clipboard_image(&bmp)
+                    && store_rgba_in_session(app, rgba)
                 {
                     return true;
                 }
@@ -282,6 +367,60 @@ fn try_load_windows_clipboard_image(app: &mut CadApp) -> bool {
 #[cfg(target_arch = "wasm32")]
 pub fn try_load_os_clipboard_image(_app: &mut CadApp) -> bool {
     false
+}
+
+/// The request a `Paste` or `PasteImage` event answers: the oldest one sent in an earlier frame and still unanswered, and
+/// the held paste command that asked for it, when it did (it is no longer waiting).
+fn take_answer(app: &mut CadApp) -> (Option<u64>, Option<Pending>) {
+    let answered = app.paste.sent.first().filter(|r| r.frame < app.paste.frame).map(|r| r.id);
+    if answered.is_some() {
+        app.paste.sent.remove(0);
+    }
+    let mine = app.paste.wait.as_ref().is_some_and(|(_, id, _)| answered == Some(*id));
+    let held = if mine { app.paste.wait.take().map(|(p, _, _)| p) } else { None };
+    (answered, held)
+}
+
+/// The picture on the system clipboard next to its text, if it has one.
+#[cfg(not(target_arch = "wasm32"))]
+fn system_picture() -> Option<egui::ColorImage> {
+    let image = arboard::Clipboard::new().ok()?.get_image().ok()?;
+    // arboard gives no size before the pixels (they are already in memory here); a picture too large is not copied again into
+    // a second buffer of ours.
+    if !fits([image.width, image.height]) {
+        return None;
+    }
+    Some(egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.bytes))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn system_picture() -> Option<egui::ColorImage> {
+    None
+}
+
+/// The most bytes of pixels (four a pixel) of a clipboard picture that is pasted: the size of the largest picture file the
+/// engine takes.
+const MAX_PICTURE_BYTES: usize = 256 << 20;
+
+/// Whether a picture of `size` pixels has some and is within [`MAX_PICTURE_BYTES`].
+fn fits(size: [usize; 2]) -> bool {
+    size[0] > 0 && size[1] > 0 && size[0].checked_mul(size[1]).and_then(|n| n.checked_mul(4)).is_some_and(|b| b <= MAX_PICTURE_BYTES)
+}
+
+/// The PNG file contents of a clipboard picture, or `None` when it has no pixels or is too large to encode.
+fn png_of(image: &egui::ColorImage) -> Option<Vec<u8>> {
+    use image::ImageEncoder;
+    // Before the pixels are copied and encoded: a picture larger than the command takes is not worth the memory.
+    if !fits(image.size) {
+        return None;
+    }
+    let [w, h] = image.size;
+    let rgba: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&rgba, u32::try_from(w).ok()?, u32::try_from(h).ok()?, image::ExtendedColorType::Rgba8)
+        .ok()?;
+    Some(png)
 }
 
 /// How long a menu, context menu or typed paste waits for the window to deliver the system
@@ -330,6 +469,9 @@ pub struct Paste {
     /// Whether the window may answer later than the next frame (native Wayland), see
     /// [`Self::set_late_answers`].
     late: bool,
+    /// Suppresses the `Key::V(pressed: false)` fallback on the release frame when the press already
+    /// produced a `Paste` or `PasteImage` event.
+    suppress_v_release: bool,
 }
 
 /// A `RequestPaste` that may still be answered.
@@ -343,7 +485,7 @@ struct Sent {
 
 impl Default for Paste {
     fn default() -> Self {
-        Paste { request: None, wait: None, running: false, sent: Vec::new(), next_id: 0, frame: 0, late: true }
+        Paste { request: None, wait: None, running: false, sent: Vec::new(), next_id: 0, frame: 0, late: true, suppress_v_release: false }
     }
 }
 
@@ -421,7 +563,7 @@ pub fn run_read(app: &mut CadApp, id: &'static str) {
 /// Once per frame: ask the window for the system clipboard for a newly held paste, and give up on
 /// one it never delivered. The text arrives as a `Paste` event ([`shortcut_actions`]).
 pub fn pump(app: &mut CadApp, ctx: &egui::Context) {
-    let (now, pasted) = ctx.input(|i| (i.time, i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))));
+    let (now, pasted) = ctx.input(|i| (i.time, i.events.iter().any(|e| matches!(e, egui::Event::Paste(_) | egui::Event::PasteImage(_)))));
     if ctx.current_pass_index() == 0 {
         app.paste.frame += 1;
     }
@@ -467,5 +609,19 @@ pub fn pump(app: &mut CadApp, ctx: &egui::Context) {
         run_now(app, p);
     } else if app.paste.wait.is_some() && !late {
         ctx.request_repaint();
+    }
+}
+
+#[cfg(test)]
+mod picture_size_tests {
+    use super::fits;
+
+    #[test]
+    fn a_picture_over_the_size_the_command_takes_is_left_before_it_is_copied() {
+        assert!(fits([4, 2]));
+        assert!(fits([4000, 4000]));
+        assert!(!fits([20_000, 20_000]));
+        assert!(!fits([usize::MAX, 2]), "the size does not overflow");
+        assert!(!fits([0, 5]));
     }
 }
