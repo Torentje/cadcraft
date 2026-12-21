@@ -142,6 +142,8 @@ pub(super) fn ensure_vp_content(app: &mut CadApp, xf_paper: &Xf, ctx: &egui::Con
             cancel: None,
             orbit: st.orbit,
             orbit_viewport: Some(h),
+            view_twist: 0.0,
+            view_center: cadcraft_geom::Vec2::ZERO,
         };
         c.list = cadcraft_render::viewport_content(&st.doc, &st.space, h, area, &opts);
         c.key = Some(key);
@@ -355,7 +357,7 @@ impl HoverPart {
             return;
         }
         let orbit =
-            if matches!(st.space, cadcraft_doc::Space::Paper(_)) && st.mspace.is_none() { cadcraft_render::Orbit3d::default() } else { st.orbit };
+            if matches!(st.space, cadcraft_doc::Space::Paper(_)) && st.active_viewport().is_none() { cadcraft_render::Orbit3d::default() } else { st.orbit };
         let key = {
             use std::hash::{Hash, Hasher};
             let mut hs = std::collections::hash_map::DefaultHasher::new();

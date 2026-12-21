@@ -175,11 +175,26 @@ impl Session {
         }
         if prompt.accept.point {
             self.note_tilted_ucs();
+            // A displacement is typed as the vector, not as a place the UCS origin is added to.
+            if prompt.displacement
+                && self.point_mods.is_empty()
+                && let Some(v) = self.parse_typed_displacement(tt)
+            {
+                let at = self.parse_typed_point3(tt, self.last_point3());
+                self.point_typed = Some((v, at.map_or(v, Vec3::xy)));
+                self.point_z = at.map_or(0.0, |p| p.z);
+                let r = self.input(Input::Point(v));
+                self.point_z = 0.0;
+                self.point_typed = None;
+                return r;
+            }
             if let Some(p) = self.parse_typed_point3(tt, self.last_point3()) {
                 self.last_polar = prompt::parse_polar_text(tt, &self.angle_settings());
                 self.point_z = p.z;
+                self.point_typed = self.parse_typed_displacement(tt).map(|v| (v, p.xy()));
                 let r = self.typed_point(p.xy());
                 self.point_z = 0.0;
+                self.point_typed = None;
                 return r;
             }
             // Direct distance entry along the tracking path the cursor is on, from the point it
@@ -209,14 +224,23 @@ impl Session {
     /// `last_point` in model XY (`z = 0`) coordinates and projects to the 2D view plane when the
     /// active prompt selects objects or areas in view space (`!prompt_wants_work_point()`).
     fn typed_point(&mut self, p: Vec2) -> Result<()> {
-        self.last_point = p;
-        self.last_point_z = (p, self.point_z);
-        let pt = if self.prompt_wants_work_point() {
+        if !p.is_finite() || !self.point_z.is_finite() {
+            return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));
+        }
+        let wants_work = self.prompt_wants_work_point();
+        let pt = if wants_work {
             p
         } else {
             let orbit = self.edit_orbit();
             if orbit.is_top() { p } else { orbit.project(p.to3(self.point_z)) }
         };
+        if !pt.is_finite() {
+            return Err(EngineError::Other("Invalid point: non-finite projected coordinates".into()));
+        }
+        if self.lisp_waiting() && wants_work && self.point_mods.is_empty() {
+            self.last_point = p;
+            self.last_point_z = (p, self.point_z);
+        }
         self.input(Input::Point(pt))
     }
 

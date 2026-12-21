@@ -386,6 +386,7 @@ fn load_tsv_table(s: &mut Session, text: &str) -> bool {
         row_styles: Vec::new(),
         breaks: None,
         data_link: None,
+        kept: None,
     };
     let mut ent = Entity::new(Handle(1), EntityKind::Table(table));
     if let Ok(d) = s.doc() {

@@ -98,7 +98,7 @@ pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], c
     // contents stay in the list, which then follows its view: realtime navigation changes it
     // without a new revision.
     let split = split_viewport(st, stencil_clip(app)).map(|(h, ..)| h);
-    let active_orbit = if matches!(st.space, cadcraft_doc::Space::Paper(_)) && (st.mspace.is_none() || split.is_some()) {
+    let active_orbit = if matches!(st.space, cadcraft_doc::Space::Paper(_)) && (st.active_viewport().is_none() || split.is_some()) {
         cadcraft_render::Orbit3d::default()
     } else {
         st.orbit
@@ -179,6 +179,8 @@ pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], c
         cancel: None,
         orbit: active_orbit,
         orbit_viewport: if matches!(st.space, cadcraft_doc::Space::Paper(_)) { st.active_viewport().map(|(h, _)| h) } else { None },
+        view_twist: 0.0,
+        view_center: cadcraft_geom::Vec2::ZERO,
     };
     if view_only {
         let t = Tokens::get();
