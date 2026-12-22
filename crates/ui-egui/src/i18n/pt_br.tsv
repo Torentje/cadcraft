@@ -1679,3 +1679,6 @@ menu	View	Exibir
 	Open (Read-Only)	Abrir (somente leitura)
 	in use by {user} ({time})	em uso por {user} ({time})
 	in use by {user} on {machine} ({time})	em uso por {user} em {machine} ({time})
+	Drawing list	Lista de desenhos
+	Scroll tabs left	Rolar abas para a esquerda
+	Scroll tabs right	Rolar abas para a direita

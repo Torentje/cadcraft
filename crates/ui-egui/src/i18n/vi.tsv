@@ -1927,3 +1927,6 @@ menu	Modify	Hiệu chỉnh
 	Open (Read-Only)	Mở (Chỉ đọc)
 	in use by {user} ({time})	đang được dùng bởi {user} ({time})
 	in use by {user} on {machine} ({time})	đang được dùng bởi {user} trên {machine} ({time})
+	Drawing list	Danh sách bản vẽ
+	Scroll tabs left	Cuộn các tab sang trái
+	Scroll tabs right	Cuộn các tab sang phải

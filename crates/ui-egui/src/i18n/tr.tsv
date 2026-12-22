@@ -2430,3 +2430,6 @@ menu	View	Görünüm
 	Open (Read-Only)	Aç (Salt Okunur)
 	in use by {user} ({time})	kullanımda: {user} ({time})
 	in use by {user} on {machine} ({time})	kullanımda: {user} / {machine} ({time})
+	Drawing list	Çizim listesi
+	Scroll tabs left	Sekmeleri sola kaydır
+	Scroll tabs right	Sekmeleri sağa kaydır

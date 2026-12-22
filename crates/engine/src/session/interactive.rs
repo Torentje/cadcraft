@@ -277,6 +277,15 @@ impl Session {
         if z.is_finite() { z } else { 0.0 }
     }
 
+    /// Make `p` LASTPOINT with Z 0, as a typed `x,y` at a prompt does: for a command that accepts
+    /// a point without it being fed in (a default taken with Enter).
+    pub fn set_last_point(&mut self, p: Vec2) {
+        if p.is_finite() {
+            self.last_point = p;
+            self.last_point_z = (p, 0.0);
+        }
+    }
+
     /// LASTPOINT with its Z (z = 0 unless the last point was typed with one, or relative to one).
     pub fn last_point3(&self) -> Vec3 {
         let (p, z) = self.last_point_z;
@@ -530,11 +539,15 @@ impl Session {
                     let typed = self.feed_typed.take();
                     if wants_work {
                         let p = &typed.map_or(*p, |(_, place)| place);
-                        self.last_point = *p;
-                        if self.suspended.is_none() {
-                            self.last_point_vec = typed.map(|(v, place)| (place, v));
+                        // A non-finite point must not become the last point: `@` alone answers with it, so one would
+                        // poison relative input for the session.
+                        if p.is_finite() {
+                            self.last_point = *p;
+                            if self.suspended.is_none() {
+                                self.last_point_vec = typed.map(|(v, place)| (place, v));
+                            }
+                            self.last_point_z = (*p, self.point_z);
                         }
-                        self.last_point_z = (*p, self.point_z);
                         if let Some(b) = base.filter(|b| b.is_finite() && p.is_finite() && b.dist(*p) > 1e-12) {
                             self.last_segment = Some((b, *p));
                         }

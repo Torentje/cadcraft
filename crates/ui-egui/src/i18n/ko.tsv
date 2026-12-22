@@ -1676,3 +1676,6 @@ menu	Modify	수정
 	Open (Read-Only)	열기(읽기 전용)
 	in use by {user} ({time})	{user} 사용 중({time})
 	in use by {user} on {machine} ({time})	{machine}의 {user} 사용 중({time})
+	Drawing list	도면 목록
+	Scroll tabs left	탭을 왼쪽으로 스크롤
+	Scroll tabs right	탭을 오른쪽으로 스크롤

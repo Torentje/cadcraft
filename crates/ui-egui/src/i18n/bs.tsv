@@ -1677,3 +1677,6 @@ menu	Modify	Izmijeni
 	Open (Read-Only)	Otvori (Samo za čitanje)
 	in use by {user} ({time})	koristi {user} ({time})
 	in use by {user} on {machine} ({time})	koristi {user} na {machine} ({time})
+	Drawing list	Popis crteža
+	Scroll tabs left	Pomjeri kartice ulijevo
+	Scroll tabs right	Pomjeri kartice udesno

@@ -1673,3 +1673,6 @@
 	Open (Read-Only)	Öffnen (schreibgeschützt)
 	in use by {user} ({time})	in Verwendung durch {user} ({time})
 	in use by {user} on {machine} ({time})	in Verwendung durch {user} auf {machine} ({time})
+	Drawing list	Zeichnungsliste
+	Scroll tabs left	Register nach links blättern
+	Scroll tabs right	Register nach rechts blättern

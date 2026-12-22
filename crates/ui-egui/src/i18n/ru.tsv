@@ -2449,3 +2449,6 @@ menu	Edit	Правка
 	Open (Read-Only)	Открыть (только чтение)
 	in use by {user} ({time})	используется {user} ({time})
 	in use by {user} on {machine} ({time})	используется {user} на {machine} ({time})
+	Drawing list	Список чертежей
+	Scroll tabs left	Прокрутить вкладки влево
+	Scroll tabs right	Прокрутить вкладки вправо

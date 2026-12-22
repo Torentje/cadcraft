@@ -1678,3 +1678,6 @@
 	Open (Read-Only)	Abrir (solo lectura)
 	in use by {user} ({time})	en uso por {user} ({time})
 	in use by {user} on {machine} ({time})	en uso por {user} en {machine} ({time})
+	Drawing list	Lista de dibujos
+	Scroll tabs left	Desplazar pestañas a la izquierda
+	Scroll tabs right	Desplazar pestañas a la derecha

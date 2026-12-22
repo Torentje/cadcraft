@@ -2385,3 +2385,6 @@ menu	Modify	Ändra
 	Open (Read-Only)	Öppna (skrivskyddad)
 	in use by {user} ({time})	används av {user} ({time})
 	in use by {user} on {machine} ({time})	används av {user} på {machine} ({time})
+	Drawing list	Ritningslista
+	Scroll tabs left	Bläddra flikar åt vänster
+	Scroll tabs right	Bläddra flikar åt höger

@@ -1687,3 +1687,6 @@ menu	View	عرض
 	Open (Read-Only)	فتح (للقراءة فقط)
 	in use by {user} ({time})	قيد الاستخدام بواسطة {user} ({time})
 	in use by {user} on {machine} ({time})	قيد الاستخدام بواسطة {user} على {machine} ({time})
+	Drawing list	قائمة الرسومات
+	Scroll tabs left	تمرير علامات التبويب لليسار
+	Scroll tabs right	تمرير علامات التبويب لليمين
