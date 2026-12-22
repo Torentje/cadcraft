@@ -248,6 +248,8 @@ pub struct Session {
     pub dotnet_pick: DotNetPickState,
     /// Directory of the most recently loaded LISP file, searched by `findfile`, `open` and `-INSERT`.
     pub lisp_file_dir: Option<String>,
+    /// Exact SCALE XY source geometry, consumed by the post-command pass.
+    pub(crate) hatch_scale_xy: Option<assoc::HatchScaleXY>,
     /// What the last WBLOCKPICK kept (the Write Block dialog's picks).
     pub wblock_picks: Option<cmd::blocks::WblockPicks>,
     /// The window's menu bar and tool bar as the UI shows them (it reports them every frame).
@@ -331,6 +333,7 @@ impl Session {
             hatch_picks: None,
             dotnet_pick: DotNetPickState::default(),
             lisp_file_dir: None,
+            hatch_scale_xy: None,
             wblock_picks: None,
             bars_shown: Default::default(),
             bars_request: Default::default(),
