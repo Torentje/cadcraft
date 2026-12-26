@@ -11,6 +11,7 @@ use cadcraft_doc::{Block, Drawing, Entity, EntityKind, Handle, Image, Raster};
 use cadcraft_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
+pub(crate) mod adjust;
 mod paste;
 
 use super::blocks::xref::load::Outcome;
@@ -51,14 +52,11 @@ pub fn specs() -> Vec<CommandSpec> {
             )
             .interactive(|_| Ok(Box::new(ImageAttachM::default()))),
         paste::spec(),
+        adjust::spec(),
         CommandSpec::new("image", "Raster Images", run_image)
             .alias(&["im"])
             .params("{} → {images: [{name, path, foundAt, status: Loaded|Not Found|Not loaded, references, pixels?: [w, h]}]}")
             .noundo(),
-        CommandSpec::new("imageadjust", "Adjust Image...", run_imageadjust)
-            .alias(&["iad"])
-            .params("{handles?: [image handles], brightness?: 0..100, contrast?: 0..100, fade?: 0..100}")
-            .interactive(|_| Ok(Box::new(ImageAdjustM::default()))),
         CommandSpec::new("imageclip", "Clip Image", run_imageclip)
             .alias(&["icl"])
             .params("{handle: image handle, boundary?: [[x,y],...], off?: bool, delete?: bool}"),
@@ -1047,52 +1045,6 @@ fn describe(d: &Drawing, path: &str, host: Option<&str>) -> Value {
     json!({ "path": path, "foundAt": found_at, "status": status, "pixels": loaded.map(|r| json!([r.width(), r.height()])) })
 }
 
-/// Modify image brightness, contrast, and fade.
-fn run_imageadjust(s: &mut Session, p: &Value) -> Result<Value> {
-    let hs = if let Some(arr) = p.get("handles").and_then(Value::as_array) {
-        arr.iter().filter_map(|v| v.as_str().and_then(Handle::parse_hex)).collect()
-    } else {
-        s.selection()
-    };
-    if hs.is_empty() {
-        return Err(bad("imageadjust", "no image selected"));
-    }
-    let b = p.get("brightness").and_then(Value::as_u64).map(|x| x.clamp(0, 100) as u8);
-    let c = p.get("contrast").and_then(Value::as_u64).map(|x| x.clamp(0, 100) as u8);
-    let f = p.get("fade").and_then(Value::as_u64).map(|x| x.clamp(0, 100) as u8);
-
-    let any_change = b.is_some() || c.is_some() || f.is_some();
-    if !any_change {
-        return Ok(json!({ "adjusted": 0 }));
-    }
-    let space = s.space();
-    let has_target = s.doc()?.space(&space).is_some_and(|st| hs.iter().any(|h| st.get(*h).is_some_and(|e| matches!(e.kind, EntityKind::Image(_)))));
-    if !has_target {
-        return Ok(json!({ "adjusted": 0 }));
-    }
-    let d = s.doc_mut()?;
-    let mut modified = 0;
-    if let Some(store) = d.space_mut(&space) {
-        for h in hs {
-            store.modify(h, |e| {
-                if let EntityKind::Image(img) = &mut e.kind {
-                    if let Some(val) = b {
-                        img.brightness = val;
-                    }
-                    if let Some(val) = c {
-                        img.contrast = val;
-                    }
-                    if let Some(val) = f {
-                        img.fade = val;
-                    }
-                    modified += 1;
-                }
-            });
-        }
-    }
-    Ok(json!({ "adjusted": modified }))
-}
-
 /// Clip an image entity with a rectangular or polygonal boundary.
 fn run_imageclip(s: &mut Session, p: &Value) -> Result<Value> {
     let h = str_param(p, "handle").and_then(Handle::parse_hex).ok_or_else(|| bad("imageclip", "`handle` is required"))?;
@@ -1358,52 +1310,6 @@ impl Interactive for ImageAttachM {
             }
             AttachStage::Path => Vec::new(),
         }
-    }
-}
-
-#[derive(Default)]
-pub struct ImageAdjustM {
-    hs: Vec<Handle>,
-}
-
-impl Interactive for ImageAdjustM {
-    fn name(&self) -> &'static str {
-        "IMAGEADJUST"
-    }
-    fn begin(&mut self, s: &mut Session) -> Result<Step> {
-        self.hs = s.selection();
-        if self.hs.is_empty() {
-            return Err(bad("imageadjust", "select image(s) to adjust first"));
-        }
-        Ok(Step::Continue)
-    }
-    fn prompt(&self, _s: &Session) -> Prompt {
-        Prompt::new("Enter brightness (0..100) or Enter to keep", Accept::NUMBER)
-    }
-    fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
-        let b = match i {
-            Input::Enter => None,
-            Input::Text(t) => {
-                let t = t.trim();
-                if t.is_empty() {
-                    None
-                } else {
-                    let Ok(val) = t.parse::<u64>() else {
-                        s.echo("Enter a brightness between 0 and 100.");
-                        return Ok(Step::Continue);
-                    };
-                    if val > 100 {
-                        s.echo("Brightness must be between 0 and 100.");
-                        return Ok(Step::Continue);
-                    }
-                    Some(val)
-                }
-            }
-            _ => return Ok(Step::Continue),
-        };
-        let handles: Vec<String> = self.hs.iter().map(|h| h.hex()).collect();
-        run_imageadjust(s, &json!({ "handles": handles, "brightness": b }))?;
-        Ok(Step::Done)
     }
 }
 
