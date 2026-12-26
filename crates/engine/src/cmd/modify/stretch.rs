@@ -202,23 +202,43 @@ pub(super) fn run_stretch(s: &mut Session, p: &Value) -> Result<Value> {
     // A fence marks no area: the objects it crosses move whole.
     if let Some(fence) = listed("fence", 2)? {
         let hs = if orbit.is_top() || matches!(space, cadcraft_doc::Space::Paper(_)) {
-            crate::select::select_fence_crossings_in(s.doc()?, &space, s.viewport_frozen(), &fence)
+            crate::select::select_fence_crossings_in(&*s.pick_doc()?, &space, s.viewport_frozen(), &fence)
         } else {
-            crate::select::select_fence_in_orbit(s.doc()?, &space, s.viewport_frozen(), orbit, &fence)
+            crate::select::select_fence_in_orbit(&*s.pick_doc()?, &space, s.viewport_frozen(), orbit, &fence)
         };
+        if d == Vec2::ZERO {
+            return Ok(json!({ "stretched": 0 }));
+        }
         let moved = transform_entities_uncoupled(s, &hs, &Mat3::translate(d), false)?;
         return Ok(json!({ "stretched": moved.len() }));
     }
     let (mut hs, area) = if let Some(poly) = listed("polygon", 3)? {
-        (crate::select::select_polygon_in_orbit(s.doc()?, &space, s.viewport_frozen(), orbit, &poly, true), StretchArea::polygon(poly, orbit))
+        (crate::select::select_polygon_in_orbit(&*s.pick_doc()?, &space, s.viewport_frozen(), orbit, &poly, true), StretchArea::polygon(poly, orbit))
     } else {
         let w = points_param(p, "window").ok_or_else(|| bad("stretch", "`window` [[x,y],[x,y]], `polygon` or `fence` is required"))?;
         let (Some(a), Some(b)) = (w.first(), w.get(1)) else { return Err(bad("stretch", "window needs 2 corners")) };
         let bx = cadcraft_geom::Bounds2::new(*a, *b);
-        (crate::select::select_window_in_orbit(s.doc()?, &space, s.viewport_frozen(), orbit, bx, true), StretchArea::r#box(bx, orbit))
+        (crate::select::select_window_in_orbit(&*s.pick_doc()?, &space, s.viewport_frozen(), orbit, bx, true), StretchArea::r#box(bx, orbit))
     };
+    if d == Vec2::ZERO {
+        return Ok(json!({ "stretched": 0 }));
+    }
     add_mline_vertex_hits(s, &area, &mut hs);
     hs.retain(|h| !crate::cmd::curves::is_locked(s, *h));
+    // An image moves whole when its one grip is in the area: a locked position refuses the whole
+    // edit then, instead of moving it or dropping it from a mixed selection. A window that merely
+    // selects the image does not move it, so it does not refuse that edit.
+    let mut moving = Vec::new();
+    {
+        let doc = s.doc()?;
+        for h in &hs {
+            let Some(e) = doc.entity(*h) else { continue };
+            if let EntityKind::Image(img) = &e.kind && area.contains(img.insert) {
+                moving.push(*h);
+            }
+        }
+    }
+    crate::image_lock::refuse_moved(s, &moving, false)?;
     let doc = s.doc_mut()?;
     let areas = [area];
     for h in &hs {
@@ -288,7 +308,7 @@ impl StretchM {
     /// of two) the mode is dropped.
     fn finish_mode(&mut self, s: &mut Session, m: SelectMode) -> Result<()> {
         let space = s.space();
-        let drawing = s.doc()?;
+        let drawing = &*s.pick_doc()?;
         let frozen = s.viewport_frozen();
         let orbit = s.edit_orbit();
         let selected = if m.kind == SelectKind::Fence && m.pts.len() >= 2 {
@@ -357,7 +377,7 @@ impl StretchM {
                     Some(c) => {
                         let bx = cadcraft_geom::Bounds2::new(c, p);
                         let space = s.space();
-                        let mut hs = crate::select::select_window_in_orbit(s.doc()?, &space, s.viewport_frozen(), orbit, bx, p.x < c.x);
+                        let mut hs = crate::select::select_window_in_orbit(&*s.pick_doc()?, &space, s.viewport_frozen(), orbit, bx, p.x < c.x);
                         let area = StretchArea::r#box(bx, orbit);
                         if !self.removing {
                             if p.x < c.x {
@@ -403,7 +423,10 @@ impl StretchM {
                     }
                     "all" => Some(
                         store
-                            .map(|st| st.iter().filter(|e| crate::select::selectable(d, &space, e, frozen)).map(|e| e.handle).collect())
+                            .map(|st| {
+                                let shown = crate::select::Shown::new(d, frozen);
+                                st.iter().filter(|e| shown.selectable(&space, e)).map(|e| e.handle).collect()
+                            })
                             .unwrap_or_default(),
                     ),
                     "l" | "last" => Some(store.and_then(|st| crate::select::last_in(st, &space, frozen)).map(|h| vec![h]).unwrap_or_default()),
@@ -432,6 +455,10 @@ impl StretchM {
     }
 
     fn apply(&self, s: &mut Session, d: Vec2) -> Result<Step> {
+        if d == Vec2::ZERO {
+            s.set_selection(Vec::new());
+            return Ok(Step::Done);
+        }
         // Check every object is still in the drawing before any is written: one erased while
         // STRETCH waited would otherwise leave the objects before it moved and the rest not.
         let doc = s.doc()?;
@@ -439,6 +466,23 @@ impl StretchM {
             return Err(bad("stretch", "an object selected for STRETCH is gone; nothing was moved"));
         }
         let whole: Vec<Handle> = self.objs.iter().filter(|h| self.whole.contains(h)).copied().collect();
+        // Preflight the whole edit before any object changes, as the JSON path does. A whole
+        // selection moves an image with the object, and a window selection moves it when its one
+        // grip is inside a window (`stretch_entity`): both are direct placement edits, so one
+        // locked image refuses the edit here, before `transform_entities_uncoupled` or the window
+        // pass changes any object. The tolerance of the completion check never authorizes a move.
+        let mut moving: Vec<Handle> = Vec::new();
+        for h in &self.objs {
+            let Some(e) = doc.entity(*h) else { continue };
+            let EntityKind::Image(img) = &e.kind else {
+                continue;
+            };
+            let moves = self.whole.contains(h) || self.windows.iter().any(|a| a.contains(img.insert));
+            if moves {
+                moving.push(*h);
+            }
+        }
+        crate::image_lock::refuse_moved(s, &moving, false)?;
         transform_entities_uncoupled(s, &whole, &Mat3::translate(d), false)?;
         let doc = s.doc_mut()?;
         for h in self.objs.iter().filter(|h| !self.whole.contains(h)) {
@@ -508,8 +552,12 @@ impl Interactive for StretchM {
     }
     fn preview(&self, s: &Session, c: Vec2) -> Vec<EntityKind> {
         let orbit = s.edit_orbit();
-        let vline = |p: Vec2, q: Vec2| {
-            if orbit.is_top() || orbit.is_edge_on() { Some(line(p, q)) } else { Some(line(orbit.unproject_xy(p)?, orbit.unproject_xy(q)?)) }
+        let vline = |p: Vec2, q: Vec2| -> Option<EntityKind> {
+            if orbit.is_top() {
+                Some(line(p, q))
+            } else {
+                Some(EntityKind::Line(cadcraft_doc::Line { a: orbit.unproject_view(p), b: orbit.unproject_view(q) }))
+            }
         };
         let rect = |a: Vec2| -> Vec<EntityKind> {
             let (b, d) = (Vec2::new(c.x, a.y), Vec2::new(a.x, c.y));

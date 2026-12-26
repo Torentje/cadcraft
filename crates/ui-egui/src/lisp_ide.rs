@@ -180,6 +180,31 @@ pub fn extract_c_commands(src: &str) -> Vec<String> {
     out
 }
 
+/// Create an exclusive, freshly named temporary directory for `.NET` compilation artifacts (CWE-377).
+fn create_private_dotnet_temp_dir() -> std::io::Result<std::path::PathBuf> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let base = std::env::temp_dir();
+    let pid = std::process::id();
+    for _ in 0..32 {
+        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
+        let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let candidate = base.join(format!("cadcraft_dotnet_{pid}_{nanos:x}_{seq:x}"));
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "could not allocate unique temp directory"))
+}
+
 /// Locate `cadcraft-nethost.exe` via `CADCRAFT_NETHOST`, next to the running executable, or in the working directory.
 fn find_nethost_exe() -> Option<std::path::PathBuf> {
     if let Ok(custom) = std::env::var("CADCRAFT_NETHOST") {
@@ -354,8 +379,17 @@ fn compile_and_load_dotnet_source(app: &mut CadApp) {
         .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
         .collect();
     let stem = if stem.is_empty() { "CustomPlugin" } else { &stem };
-    let temp_dir = std::env::temp_dir().join(format!("cadcraft_dotnet_{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&temp_dir);
+    let temp_dir = match create_private_dotnet_temp_dir() {
+        Ok(dir) => dir,
+        Err(e) => {
+            if let Some(ide) = &mut app.lisp_ide {
+                let msg = format!("{}: {e}", crate::tl!("Failed to write source file"));
+                ide.output.push(msg.clone());
+                ide.status = Some(msg);
+            }
+            return;
+        }
+    };
     let src_path = temp_dir.join(format!("{stem}.{ext}"));
     let dll_path = temp_dir.join(format!("{stem}.dll"));
     if let Err(e) = std::fs::write(&src_path, &code) {

@@ -68,6 +68,7 @@ fn captured_family(start: Vec2, end: Vec2, u: Vec2, v: Vec2, m: i32, n: i32) -> 
         angle,
         delta: (delta_x, delta_y),
         dashes: if len >= period { Vec::new() } else { vec![len, len - period] },
+        file: None,
     })
 }
 

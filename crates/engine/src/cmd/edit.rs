@@ -48,18 +48,18 @@ pub fn specs() -> Vec<CommandSpec> {
             .key("Cmd+V")
             .params("{at?: [x,y]} (where the base point lands; default: the original coordinates)")
             .enabled(clipboard::has_clip)
-            .interactive(|_| Ok(Box::new(PasteM { mode: PasteMode::Clip }))),
+            .interactive(|_| Ok(Box::new(PasteM::new(PasteMode::Clip)))),
         CommandSpec::new("pasteblock", "Paste as Block", run_pasteblock)
             .menu(&["Edit", "Paste as Block"])
             .key("Cmd+Shift+V")
             .params("{at?: [x,y]} (insertion point; default: the original coordinates)")
             .enabled(clipboard::has_clip)
-            .interactive(|_| Ok(Box::new(PasteM { mode: PasteMode::Block }))),
+            .interactive(|_| Ok(Box::new(PasteM::new(PasteMode::Block)))),
         CommandSpec::new("pasteorig", "Paste to Original Coordinates", run_pasteorig)
             .menu(&["Edit", "Paste to Original Coordinates"])
             .params("{} (only into a drawing other than the one copied from)")
             .enabled(clipboard::can_paste_orig)
-            .interactive(|_| Ok(Box::new(PasteM { mode: PasteMode::Orig }))),
+            .interactive(|_| Ok(Box::new(PasteM::new(PasteMode::Orig)))),
         CommandSpec::new("erase.selection", "Clear", run_clear).menu(&["Edit", "Clear"]).key("Delete").enabled(has_selection).params("{}"),
         CommandSpec::new("selectall", "Select All", run_selectall).menu(&["Edit", "Select All"]).key("Cmd+A").alias(&["ai_selall"]).noundo(),
         CommandSpec::new("ai_deselect", "Deselect All", run_deselect).params("{}").noundo(),
@@ -486,6 +486,14 @@ fn cut_to_clip(s: &mut Session, hs: &[Handle], base: Option<Vec2>) -> Result<(us
         let msg = note.map_or_else(|| "Nothing was cut.".to_string(), |m| format!("{m} Nothing was cut."));
         return Ok((0, Some(msg)));
     }
+    // REFCLOSE gives pasted objects new source handles, so a cut label would lose its outline.
+    let d = s.doc()?;
+    if let Some(edit) = d.refedit.as_ref().filter(|r| r.xref.is_some())
+        && hs.iter().any(|&h| d.entity(h).is_some_and(|e| super::blocks::roomtag::is_label(e)) && edit.is_working(h))
+    {
+        let cmd = if base.is_some() { "cutbase" } else { "cutclip" };
+        return Err(bad(cmd, "cutting a room label during an xref edit would break its link. Use MOVE or cut in the source drawing."));
+    }
     let n = copy_to_clip(s, &hs, base)?;
     let d = s.doc_mut()?;
     for h in &hs {
@@ -525,7 +533,9 @@ fn paste(s: &mut Session, offset: Vec2) -> Result<Vec<Handle>> {
 fn run_paste(s: &mut Session, p: &Value) -> Result<Value> {
     if s.clipboard.is_empty() && s.clipboard_image.is_some() {
         let at = point_param(p, "at").unwrap_or(s.clipboard_base);
-        let scale = p.get("scale").and_then(Value::as_f64);
+        let scale = p.get("scale").map(|v| {
+            v.as_f64().filter(|f| f.is_finite() && *f > 0.0).ok_or_else(|| bad("pasteclip", "`scale` must be finite and positive"))
+        }).transpose()?;
         let h = clipboard::paste_image(s, at, scale)?;
         return Ok(json!({ "handles": [h.hex()] }));
     }
@@ -566,15 +576,10 @@ fn run_clear(s: &mut Session, _p: &Value) -> Result<Value> {
 fn run_selectall(s: &mut Session, _p: &Value) -> Result<Value> {
     let space = s.space();
     let d = s.doc()?;
-    let frozen = s.viewport_frozen();
+    let shown = crate::select::Shown::new(d, s.viewport_frozen());
     let hs: Vec<Handle> = d
         .space(&space)
-        .map(|st| {
-            st.iter()
-                .filter(|e| crate::select::selectable(d, &space, e, frozen) && d.layer(&e.common.layer).is_none_or(|l| !l.locked))
-                .map(|e| e.handle)
-                .collect()
-        })
+        .map(|st| st.iter().filter(|e| shown.selectable(&space, e) && d.layer(&e.common.layer).is_none_or(|l| !l.locked)).map(|e| e.handle).collect())
         .unwrap_or_default();
     let n = hs.len();
     s.set_selection(hs);
@@ -595,12 +600,12 @@ fn run_select(s: &mut Session, p: &Value) -> Result<Value> {
     let add = bool_or(p, "add", false);
     let picked: Vec<Handle> = if let Some(w) = points_param(p, "window") {
         let (Some(a), Some(b)) = (w.first(), w.get(1)) else { return Err(bad("select", "window needs 2 corners")) };
-        crate::select::select_window_in(s.doc()?, &space, s.viewport_frozen(), Bounds2::new(*a, *b), bool_or(p, "crossing", false))
+        crate::select::select_window_in(&*s.pick_doc()?, &space, s.viewport_frozen(), Bounds2::new(*a, *b), bool_or(p, "crossing", false))
     } else if let Some(at) = point_param(p, "at") {
         let ap = f64_or(p, "aperture", s.pixel_size() * s.settings.pickbox * 1.5);
-        crate::select::pick_in(s.doc()?, &space, s.viewport_frozen(), at, ap).into_iter().collect()
+        crate::select::pick_in(&*s.pick_doc()?, &space, s.viewport_frozen(), at, ap).into_iter().collect()
     } else if let Some(f) = points_param(p, "fence") {
-        crate::select::select_fence_in(s.doc()?, &space, s.viewport_frozen(), &f)
+        crate::select::select_fence_in(&*s.pick_doc()?, &space, s.viewport_frozen(), &f)
     } else if ["handles", "handle"].iter().any(|k| p.get(*k).is_some_and(|v| !v.is_null())) {
         // Handles named outright, less the proxies and a layout's own viewport (by the space that holds it,
         // not the one being edited): no selection takes one in.
@@ -636,6 +641,26 @@ enum PasteMode {
 
 struct PasteM {
     mode: PasteMode,
+    /// The clipboard that was active when the insertion prompt started.
+    serial: Option<u64>,
+    /// The raster image buffer that was active when an image paste prompt started.
+    image: Option<std::sync::Arc<Vec<u8>>>,
+}
+
+impl PasteM {
+    fn new(mode: PasteMode) -> Self {
+        Self { mode, serial: None, image: None }
+    }
+
+    fn same_clipboard(&self, s: &Session) -> bool {
+        if !s.clipboard.is_empty() {
+            self.serial == s.clipboard_source.as_ref().map(|src| src.serial)
+        } else if let Some(img) = &s.clipboard_image {
+            self.image.as_ref().is_some_and(|mine| std::sync::Arc::ptr_eq(mine, &img.bytes))
+        } else {
+            false
+        }
+    }
 }
 
 impl Interactive for PasteM {
@@ -647,8 +672,18 @@ impl Interactive for PasteM {
         }
     }
     fn begin(&mut self, s: &mut Session) -> Result<Step> {
+        if self.mode == PasteMode::Block && s.clipboard.is_empty() {
+            s.echo("Clipboard has no drawing objects for PASTEBLOCK.");
+            return Ok(Step::Done);
+        }
         if s.clipboard.is_empty() && s.clipboard_image.is_none() {
             s.echo("Clipboard is empty.");
+            return Ok(Step::Done);
+        }
+        self.serial = s.clipboard_source.as_ref().map(|src| src.serial);
+        self.image = s.clipboard_image.as_ref().map(|img| img.bytes.clone());
+        if s.paste_expects.take().is_some_and(|expected| Some(expected) != self.serial) {
+            s.echo("Clipboard changed. Paste cancelled.");
             return Ok(Step::Done);
         }
         if self.mode == PasteMode::Orig {
@@ -661,10 +696,22 @@ impl Interactive for PasteM {
         }
         Ok(Step::Continue)
     }
+    fn adopt_clipboard(&mut self, s: &Session) -> bool {
+        let open = self.mode != PasteMode::Orig && (!s.clipboard.is_empty() || s.clipboard_image.is_some());
+        if open {
+            self.serial = s.clipboard_source.as_ref().map(|src| src.serial);
+            self.image = s.clipboard_image.as_ref().map(|img| img.bytes.clone());
+        }
+        open
+    }
     fn prompt(&self, _s: &Session) -> Prompt {
         Prompt::new("Specify insertion point", Accept::POINT)
     }
     fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
+        if matches!(i, Input::Point(_)) && !self.same_clipboard(s) {
+            s.echo("Clipboard changed. Paste cancelled.");
+            return Ok(Step::Done);
+        }
         match i {
             Input::Point(p) if self.mode == PasteMode::Block => {
                 clipboard::paste_block(s, p)?;
@@ -680,16 +727,22 @@ impl Interactive for PasteM {
                 Ok(Step::Done)
             }
             Input::Enter => {
-                if s.clipboard.is_empty() && s.clipboard_image.is_some() {
-                    clipboard::paste_image(s, Vec2::ZERO, None)?;
+                let at = if s.last_point.is_finite() { s.last_point } else { Vec2::ZERO };
+                if self.mode == PasteMode::Block {
+                    clipboard::paste_block(s, at)?;
+                } else if s.clipboard.is_empty() && s.clipboard_image.is_some() {
+                    clipboard::paste_image(s, at, None)?;
                 } else if !s.clipboard.is_empty() {
                     let base = s.clipboard_base;
-                    paste(s, Vec2::ZERO - base)?;
+                    paste(s, at - base)?;
                 }
                 Ok(Step::Done)
             }
             Input::Text(t) => {
-                if let Some(p) = crate::prompt::parse_point(&t, Vec2::ZERO) {
+                let origin = if s.last_point.is_finite() { s.last_point } else { Vec2::ZERO };
+                if let Some(p) = crate::prompt::parse_point(&t, origin)
+                    && p.is_finite()
+                {
                     if self.mode == PasteMode::Block {
                         clipboard::paste_block(s, p)?;
                     } else if s.clipboard.is_empty() && s.clipboard_image.is_some() {
@@ -706,13 +759,17 @@ impl Interactive for PasteM {
         }
     }
     fn drag(&self, s: &Session, c: Vec2) -> Option<crate::prompt::Drag> {
-        if self.mode == PasteMode::Orig || s.clipboard.is_empty() {
+        if self.mode == PasteMode::Orig || !self.same_clipboard(s) {
             return None;
         }
         Some(crate::prompt::Drag { handles: Vec::new(), matrix: Mat3::translate(c - s.clipboard_base), extra: Vec::new(), clipboard: true })
     }
     fn preview(&self, s: &Session, c: Vec2) -> Vec<cadcraft_doc::EntityKind> {
-        if s.clipboard.is_empty()
+        if !self.same_clipboard(s) {
+            return Vec::new();
+        }
+        if self.mode != PasteMode::Block
+            && s.clipboard.is_empty()
             && let Some(img) = &s.clipboard_image
         {
             let scale = clipboard::default_image_scale(s, img.width, img.height);
@@ -721,8 +778,8 @@ impl Interactive for PasteM {
                 u: cadcraft_geom::Vec3::new(scale, 0.0, 0.0),
                 v: cadcraft_geom::Vec3::new(0.0, scale, 0.0),
                 size: Vec2::new(img.width as f64, img.height as f64),
-                path: "preview".into(),
-                name: "preview".into(),
+                path: "__cadcraft_clipboard_preview__".into(),
+                name: "__cadcraft_clipboard_preview__".into(),
                 ..cadcraft_doc::Image::default()
             })];
         }

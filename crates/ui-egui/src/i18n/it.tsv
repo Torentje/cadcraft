@@ -1452,6 +1452,16 @@ menu	Modify	Edita
 	Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Mostra una semplice barra del titolo con i pulsanti della finestra sopra quella di CADCraft. GNOME non disegna barre del titolo per le app, quindi questa non segue il suo tema.
 	Check for updates when CADCraft starts	Controlla gli aggiornamenti all'avvio di CADCraft
 	Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks.	Se disattivato, CADCraft non propone mai un aggiornamento da solo; Aiuto ▸ Verifica aggiornamenti… continua a controllare.
+# Save As dialog: file type, version, binary DXF.
+	Save As (file picker)	Salva con nome (selezione file)
+	File type	Tipo di file
+	Save...	Salva...
+	Binary DXF	DXF binario
+	An export of the drawing as shown: the drawing keeps its own file.	Un'esportazione del disegno com'è mostrato: il disegno mantiene il proprio file.
+	Units of new drawings	Unità dei nuovi disegni
+	Imperial (inches)	Imperiali (pollici)
+	Metric (millimetres)	Metriche (millimetri)
+	New and the first drawing at startup use these units unless a default template is set (QNEWTEMPLATE).	Nuovo e il primo disegno all'avvio usano queste unità, a meno che non sia impostato un modello predefinito (QNEWTEMPLATE).
 
 # ArtCraft feature naming
 	Additional Tools	Strumenti aggiuntivi
@@ -1581,7 +1591,6 @@ menu	Modify	Edita
 	Hectometers	Ettometri
 	Image	Immagine
 	Image Frame	Cornice immagine
-	Imperial (inches)	Imperiale (pollici)
 	Implied Loops	Contorni impliciti
 	Inches	Pollici
 	Insertion scale	Scala di inserimento
@@ -1593,7 +1602,6 @@ menu	Modify	Edita
 	Load .NET DLL / LISP Application (NETLOAD)...	Carica applicazione .NET DLL / LISP (NETLOAD)...
 	Load Application (NETLOAD)...	Carica applicazione (NETLOAD)...
 	Meters	Metri
-	Metric (millimetres)	Metrico (millimetri)
 	Microinches	Micropollici
 	Microns	Micron
 	Miles	Miglia
@@ -1603,7 +1611,6 @@ menu	Modify	Edita
 	NE Isometric	Assonometria NE
 	NW Isometric	Assonometria NO
 	Nanometers	Nanometri
-	New and the first drawing at startup use these units unless a default template is set (QNEWTEMPLATE).	I nuovi disegni e il primo disegno all'avvio utilizzano queste unità a meno che non sia impostato un modello di default (QNEWTEMPLATE).
 	Opposite corner	Angolo opposto
 	Orientation	Orientamento
 	Paper size	Formato carta
@@ -1628,7 +1635,6 @@ menu	Modify	Edita
 	US Survey Mile	Miglia topografiche USA
 	US Survey Yard	Iarde topografiche USA
 	Unitless	Senza unità
-	Units of new drawings	Unità dei nuovi disegni
 	Units to scale inserted content	Unità di scala del contenuto inserito
 	View Resolution	Risoluzione vista
 	Window <	Finestra <

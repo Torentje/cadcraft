@@ -333,6 +333,98 @@ fn sanitize_block_name(raw: &str) -> String {
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." { "SYMBOL".into() } else { trimmed.to_string() }
 }
 
+/// Validate and apply incoming XData tags for a `dotnet.bridge` `set_xdata` call.
+fn dotnet_bridge_set_xdata(s: &mut Session, p: &Value) -> Result<Value> {
+    let h_str = str_param(p, "handle").ok_or_else(|| bad("dotnet.bridge", "`handle` required"))?;
+    let h = Handle::parse_hex(h_str).ok_or_else(|| bad("dotnet.bridge", "invalid handle"))?;
+    let arr = p.get("xdata").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`xdata` array required"))?;
+    if arr.len() > 1024 {
+        return Err(bad("dotnet.bridge", "`xdata` exceeds maximum 1024 tags"));
+    }
+    let mut incoming: Vec<RawTag> = Vec::with_capacity(arr.len());
+    let mut apps_updated: Vec<String> = Vec::new();
+    let mut brace_depth = 0i32;
+    for item in arr {
+        let code = item
+            .get("code")
+            .and_then(Value::as_i64)
+            .and_then(|c| i32::try_from(c).ok())
+            .ok_or_else(|| bad("dotnet.bridge", "each XData item requires an integer `code` in 1000..=1071"))?;
+        if !(1000..=1071).contains(&code) {
+            return Err(bad("dotnet.bridge", format!("invalid XData group code {code} (expected 1000..=1071)")));
+        }
+        let val = match item.get("value") {
+            Some(Value::String(st)) => st.clone(),
+            Some(Value::Number(n)) => n.to_string(),
+            Some(other) => other.to_string(),
+            None => String::new(),
+        };
+        if code == 1002 {
+            if val == "{" {
+                brace_depth += 1;
+            } else if val == "}" {
+                brace_depth -= 1;
+                if brace_depth < 0 {
+                    return Err(bad("dotnet.bridge", "unmatched `}` in XData 1002 tags"));
+                }
+            } else {
+                return Err(bad("dotnet.bridge", "XData group code 1002 value must be `{` or `}`"));
+            }
+        }
+        if code == 1001 {
+            if brace_depth != 0 {
+                return Err(bad("dotnet.bridge", "unclosed `{` before next 1001 AppID in XData"));
+            }
+            let app = val.trim();
+            if app.is_empty() {
+                return Err(bad("dotnet.bridge", "XData 1001 AppID must not be empty"));
+            }
+            if super::inquiry::is_system_xdata_app(app) {
+                return Err(bad("dotnet.bridge", format!("cannot modify protected system XData app '{app}'")));
+            }
+            if !apps_updated.iter().any(|a| a.eq_ignore_ascii_case(app)) {
+                apps_updated.push(app.to_string());
+            }
+        } else if (1040..=1042).contains(&code) {
+            let parsed = val.trim().parse::<f64>().map_err(|_| bad("dotnet.bridge", format!("invalid f64 in XData code {code}")))?;
+            if !parsed.is_finite() {
+                return Err(bad("dotnet.bridge", format!("non-finite f64 in XData code {code}")));
+            }
+        } else if code == 1070 {
+            val.trim().parse::<i16>().map_err(|_| bad("dotnet.bridge", "invalid i16 in XData code 1070"))?;
+        } else if code == 1071 {
+            val.trim().parse::<i32>().map_err(|_| bad("dotnet.bridge", "invalid i32 in XData code 1071"))?;
+        }
+        incoming.push(RawTag { code, value: val });
+    }
+    if brace_depth != 0 {
+        return Err(bad("dotnet.bridge", "unclosed `{` in XData 1002 tags"));
+    }
+    if !incoming.is_empty() && incoming[0].code != 1001 {
+        return Err(bad("dotnet.bridge", "XData must start with a 1001 AppID tag"));
+    }
+    if s.doc()?.entity(h).is_none() {
+        return Err(bad("dotnet.bridge", format!("entity {} not found", h.hex())));
+    }
+    let d = s.doc_mut()?;
+    let _ = d.modify_entity(h, |e| {
+        let mut kept: Vec<RawTag> = Vec::new();
+        let mut skip = false;
+        for tag in &e.common.xdata {
+            if tag.code == 1001 {
+                skip = apps_updated.iter().any(|a| a.eq_ignore_ascii_case(&tag.value));
+            }
+            if !skip {
+                kept.push(tag.clone());
+            }
+        }
+        kept.extend(incoming);
+        e.common.xdata = kept;
+    });
+    s.touch();
+    Ok(json!({ "ok": true }))
+}
+
 /// Handle a `dotnet.bridge` RPC operation from an out-of-process `.NET` plugin.
 fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
     let op = str_param(p, "op").unwrap_or("state");
@@ -417,52 +509,7 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             }
             Ok(json!({ "ok": true }))
         }
-        "set_xdata" => {
-            let h_str = str_param(p, "handle").ok_or_else(|| bad("dotnet.bridge", "`handle` required"))?;
-            let h = Handle::parse_hex(h_str).ok_or_else(|| bad("dotnet.bridge", "invalid handle"))?;
-            let arr = p.get("xdata").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`xdata` array required"))?;
-            if arr.len() > 1024 {
-                return Err(bad("dotnet.bridge", "`xdata` exceeds maximum 1024 tags"));
-            }
-            let mut incoming: Vec<RawTag> = Vec::with_capacity(arr.len());
-            let mut apps_updated: Vec<String> = Vec::new();
-            for item in arr {
-                let code = item.get("code").and_then(Value::as_i64).and_then(|c| i32::try_from(c).ok()).unwrap_or(1000);
-                if !(1000..=1071).contains(&code) {
-                    return Err(bad("dotnet.bridge", format!("invalid XData group code {code} (expected 1000..=1071)")));
-                }
-                let val = match item.get("value") {
-                    Some(Value::String(st)) => st.clone(),
-                    Some(Value::Number(n)) => n.to_string(),
-                    Some(other) => other.to_string(),
-                    None => String::new(),
-                };
-                if code == 1001 && !apps_updated.iter().any(|a| a.eq_ignore_ascii_case(&val)) {
-                    apps_updated.push(val.clone());
-                }
-                incoming.push(RawTag { code, value: val });
-            }
-            let d = s.doc_mut()?;
-            if d.entity(h).is_none() {
-                return Err(bad("dotnet.bridge", format!("entity {} not found", h.hex())));
-            }
-            let _ = d.modify_entity(h, |e| {
-                let mut kept: Vec<RawTag> = Vec::new();
-                let mut skip = false;
-                for tag in &e.common.xdata {
-                    if tag.code == 1001 {
-                        skip = apps_updated.iter().any(|a| a.eq_ignore_ascii_case(&tag.value));
-                    }
-                    if !skip {
-                        kept.push(tag.clone());
-                    }
-                }
-                kept.extend(incoming);
-                e.common.xdata = kept;
-            });
-            s.touch();
-            Ok(json!({ "ok": true }))
-        }
+        "set_xdata" => dotnet_bridge_set_xdata(s, p),
         "add_lwpolyline" => {
             let raw_coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
             if raw_coords.len() % 2 != 0 {
@@ -493,13 +540,13 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
         }
         "add_3dpoly" => {
             let raw_coords = p.get("coordinates").and_then(Value::as_array).ok_or_else(|| bad("dotnet.bridge", "`coordinates` required"))?;
+            if raw_coords.len() % 3 != 0 || raw_coords.len() < 6 {
+                return Err(bad("dotnet.bridge", "`coordinates` must have a multiple of 3 elements and at least 2 vertices"));
+            }
             let coords = parse_finite_coords(raw_coords)?;
             let mut points = Vec::with_capacity(coords.len() / 3);
             for tri in coords.as_chunks::<3>().0 {
                 points.push(Vec3::new(tri[0], tri[1], tri[2]));
-            }
-            if points.is_empty() && coords.len() >= 2 {
-                points.push(Vec3::new(coords[0], coords[1], 0.0));
             }
             let closed = p.get("closed").and_then(Value::as_bool).unwrap_or(false);
             let space = s.space();
@@ -693,11 +740,33 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             let h_str = str_param(p, "handle").ok_or_else(|| bad("dotnet.bridge", "`handle` required"))?;
             let h = Handle::parse_hex(h_str).ok_or_else(|| bad("dotnet.bridge", "invalid handle"))?;
             let new_layer = str_param(p, "layer").map(str::to_string);
+            let validated_coords = if let Some(arr) = p.get("coordinates").and_then(Value::as_array) {
+                Some(parse_finite_coords(arr)?)
+            } else {
+                None
+            };
+            {
+                let d_ro = s.doc()?;
+                let Some(e_ro) = d_ro.entity(h) else {
+                    return Ok(Value::Null);
+                };
+                if let Some(ref coords) = validated_coords {
+                    match &e_ro.kind {
+                        EntityKind::LwPolyline(_) if coords.len() % 2 != 0 || coords.len() < 4 => {
+                            return Err(bad("dotnet.bridge", "`coordinates` for LWPOLYLINE must have an even length >= 4"));
+                        }
+                        EntityKind::Polyline3d(_) if coords.len() % 3 != 0 || coords.len() < 6 => {
+                            return Err(bad("dotnet.bridge", "`coordinates` for 3DPOLY must have a length divisible by 3 and >= 6"));
+                        }
+                        _ => {}
+                    }
+                }
+            }
             let d = s.doc_mut()?;
             if let Some(ref l) = new_layer {
                 d.ensure_layer(l);
             }
-            let _ = d.modify_entity(h, |e| {
+            d.modify_entity(h, |e| {
                 if let Some(l) = new_layer.clone() {
                     e.common.layer = l;
                 }
@@ -720,16 +789,11 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                         if let Some(w) = p.get("constantWidth").and_then(Value::as_f64).filter(|v| v.is_finite()) {
                             pl.const_width = w;
                         }
-                        if let Some(arr) = p.get("coordinates").and_then(Value::as_array) {
-                            if arr.len() % 2 != 0 {
-                                return;
-                            }
-                            if let Ok(coords) = parse_finite_coords(arr) {
-                                let verts: Vec<PolyVertex> =
-                                    coords.as_chunks::<2>().0.iter().map(|c| PolyVertex::new(Vec2::new(c[0], c[1]))).collect();
-                                if !verts.is_empty() {
-                                    pl.vertices = verts;
-                                }
+                        if let Some(ref coords) = validated_coords {
+                            let verts: Vec<PolyVertex> =
+                                coords.as_chunks::<2>().0.iter().map(|c| PolyVertex::new(Vec2::new(c[0], c[1]))).collect();
+                            if !verts.is_empty() {
+                                pl.vertices = verts;
                             }
                         }
                     }
@@ -737,15 +801,10 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                         if let Some(c) = p.get("closed").and_then(Value::as_bool) {
                             pl.closed = c;
                         }
-                        if let Some(arr) = p.get("coordinates").and_then(Value::as_array) {
-                            if arr.len() % 3 != 0 {
-                                return;
-                            }
-                            if let Ok(coords) = parse_finite_coords(arr) {
-                                let pts: Vec<Vec3> = coords.as_chunks::<3>().0.iter().map(|c| Vec3::new(c[0], c[1], c[2])).collect();
-                                if !pts.is_empty() {
-                                    pl.points = pts;
-                                }
+                        if let Some(ref coords) = validated_coords {
+                            let pts: Vec<Vec3> = coords.as_chunks::<3>().0.iter().map(|c| Vec3::new(c[0], c[1], c[2])).collect();
+                            if !pts.is_empty() {
+                                pl.points = pts;
                             }
                         }
                     }
@@ -786,7 +845,7 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                     _ => {}
                 }
-            });
+            })?;
             s.touch();
             let d = s.doc()?;
             let Some(e) = d.entity(h) else { return Ok(Value::Null) };
@@ -862,12 +921,16 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             s.dotnet_pick = DotNetPickState { status: "waiting".into(), point: None, handle: None, handles: Vec::new(), value: None };
             let st = s.state()?;
             let before = st.doc.clone();
+            let started = st.doc.clone();
+            let doc_uid = st.uid;
             let selection_before = st.selection.clone();
             s.running = Some(crate::Running {
                 id: "dotnet.pick".into(),
                 machine: Box::new(DotNetPickM { mode, prompt, base, picked: Vec::new() }),
                 before,
+                started,
                 selection_before,
+                doc_uid,
             });
             Ok(json!({ "status": "waiting" }))
         }
@@ -896,16 +959,20 @@ impl Interactive for DotNetPickM {
             _ => Prompt::new(&self.prompt, Accept::POINT).base_opt(self.base),
         }
     }
+    fn cancelled(&mut self, s: &mut Session) {
+        s.dotnet_pick.status = "cancel".into();
+    }
     fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
         match self.mode.as_str() {
             "entity" => match i {
                 Input::Pick(hs) if !hs.is_empty() => {
                     let h = hs[0];
+                    let pt = if s.cursor.is_finite() { [s.cursor.x, s.cursor.y, 0.0] } else { [0.0, 0.0, 0.0] };
                     s.set_selection(vec![h]);
                     s.dotnet_pick.status = "ok".into();
                     s.dotnet_pick.handle = Some(h.hex());
                     s.dotnet_pick.handles = vec![h.hex()];
-                    s.dotnet_pick.point = Some([s.cursor.x, s.cursor.y, 0.0]);
+                    s.dotnet_pick.point = Some(pt);
                     Ok(Step::Done)
                 }
                 Input::Point(p) => {
@@ -916,8 +983,8 @@ impl Interactive for DotNetPickM {
                     let space = s.space();
                     let orbit = s.edit_orbit();
                     let frozen = s.viewport_frozen();
-                    if let Ok(d) = s.doc()
-                        && let Some(h) = crate::select::pick_in_orbit(d, &space, frozen, orbit, p, ap)
+                    if let Ok(d) = s.pick_doc()
+                        && let Some(h) = crate::select::pick_in_orbit(&d, &space, frozen, orbit, p, ap)
                     {
                         s.set_selection(vec![h]);
                         s.dotnet_pick.status = "ok".into();

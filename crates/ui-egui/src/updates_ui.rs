@@ -260,22 +260,22 @@ mod tests {
         app.enable_update_check();
         // Local builds keep update checks disabled even after enable_update_check().
         assert!(!checks_at_start(&app), "auto-updates disabled in local build");
-        assert!(app.options.check_updates_at_start, "option defaults to true");
-        let r = app.run("options", serde_json::json!({ "checkUpdatesAtStart": false })).unwrap();
-        assert_eq!(r["checkUpdatesAtStart"], false);
-        assert!(!app.options.check_updates_at_start);
-        assert!(!checks_at_start(&app));
+        assert!(!app.options.check_updates_at_start, "option defaults to false in local build");
+        let r = app.run("options", serde_json::json!({ "checkUpdatesAtStart": true })).unwrap();
+        assert_eq!(r["checkUpdatesAtStart"], true);
+        assert!(app.options.check_updates_at_start);
+        assert!(!checks_at_start(&app), "local build still blocks update checks");
         assert!(app.run("options", serde_json::json!({ "checkUpdatesAtStart": "no" })).is_err());
-        // Kept across restarts.
+        // Kept across restarts while local runtime stays disabled.
         let profile = app.profile_json();
         let mut next = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
         next.enable_update_check();
         next.load_profile(&profile);
-        assert!(!next.options.check_updates_at_start);
+        assert!(next.options.check_updates_at_start);
         assert!(!checks_at_start(&next));
-        // Reset to Defaults turns the option back on while local runtime stays disabled.
+        // Reset to Defaults restores false while local runtime stays disabled.
         app.run("options", serde_json::json!({ "reset": true })).unwrap();
-        assert!(app.options.check_updates_at_start);
+        assert!(!app.options.check_updates_at_start);
         assert!(!checks_at_start(&app));
     }
 }
