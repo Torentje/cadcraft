@@ -515,10 +515,16 @@ fn run_ui_command_inner(app: &mut CadApp, id: &str, params: &Value) -> Option<Re
                 Ok(Value::Null)
             })
             .unwrap_or(Ok(Value::Null)),
-        // APPLOAD typed or chosen from a menu: the `.lsp` file picker, starting where the last
-        // one came from. JSON calls carry `path` and never open one. A picked file is loaded as a
-        // typed name is, through the interactive command, so a routine it starts that asks for a
-        // point waits for it; on the web (no file system) it says to drop the file instead.
+        // APPLOAD typed or chosen from a menu: opens the Load Application dialog (with the
+        // persistent Startup Suite list). JSON calls carry `path` or `startup` and go straight to
+        // the engine; `FILEDIA = 0` or `-APPLOAD` falls through to the command-line prompt; on the
+        // web (no file system) it says to drop the `.lsp` file instead.
+        "-appload" if params.is_null() && app.services.no_file_system => {
+            let hint = "APPLOAD: there is no file system here; drop a .lsp file on the window to load it";
+            app.session.echo(hint.to_string());
+            app.set_status(hint);
+            return Some(Ok(Value::Null));
+        }
         "appload" | "ap" if params.is_null() => {
             if app.services.no_file_system {
                 let hint = "APPLOAD: there is no file system here; drop a .lsp file on the window to load it";
@@ -526,16 +532,11 @@ fn run_ui_command_inner(app: &mut CadApp, id: &str, params: &Value) -> Option<Re
                 app.set_status(hint);
                 return Some(Ok(Value::Null));
             }
-            let dir = app.ui.last_lisp_dir.clone().unwrap_or_default();
-            let was_prompting = app.session.prompting();
-            return app.pick_then(Pick::Lisp(dir), move |app, path| {
-                if let Some(dir) = std::path::Path::new(&path).parent().and_then(std::path::Path::to_str).filter(|d| !d.is_empty()) {
-                    app.ui.last_lisp_dir = Some(dir.to_string());
-                }
-                app.start_after_pick("appload", was_prompting)?;
-                app.cmdline(&path);
-                Ok(Value::Null)
-            });
+            if !app.session.settings.filedia {
+                return None;
+            }
+            crate::apploaddlg::open(app);
+            return Some(Ok(Value::Null));
         }
         // Pick a template (.dwt or .dxf) and start a new drawing from it.
         "ui.newtemplate" => app

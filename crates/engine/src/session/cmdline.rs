@@ -300,7 +300,11 @@ impl Session {
             if line.trim_start().starts_with(';') {
                 continue;
             }
+            let epoch = self.doc_epoch;
             self.input_line(line, true)?;
+            if self.doc_epoch != epoch {
+                self.lisp_autoload();
+            }
         }
         Ok(())
     }

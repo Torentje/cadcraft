@@ -16,6 +16,8 @@ pub mod input;
 mod objects;
 pub mod read;
 mod startup;
+pub use startup::STARTUP_SUITE_FILE;
+pub(crate) use startup::{is_lisp_path, non_lisp_error};
 mod system;
 pub mod value;
 
@@ -159,6 +161,12 @@ pub struct LispState {
     confined_env: HashMap<String, String>,
     /// Where startup files are read from (see `startup.rs`).
     support_dir: Option<std::path::PathBuf>,
+    /// Ordered `.lsp` files in the APPLOAD Startup Suite, loaded into every drawing.
+    startup_suite: Vec<String>,
+    /// Optional backing file (`<settings>/startup-suite.json`) for persisting `startup_suite`.
+    startup_suite_file: Option<std::path::PathBuf>,
+    /// Why `startup_suite_file` could not be read when it existed: never overwritten while set.
+    startup_suite_unreadable: Option<String>,
     /// Drawings that had their startup files.
     autoloaded: std::collections::HashSet<u64>,
     /// `acad.lsp` was loaded this session.

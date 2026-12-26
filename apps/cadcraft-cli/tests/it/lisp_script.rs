@@ -84,3 +84,40 @@ fn entmod_replaces_existing_common_groups_with_appended_groups() {
     assert!(out.status.success(), "{:?}: {err}", out.status);
     assert!(err.lines().any(|line| line == "(3 CENTER 50 255 33554559 (10.0 5.0 0.0) nil nil nil nil)"), "{err}");
 }
+
+/// Headless `cadcraft-cli run` loads Startup Suite routines from `<config-dir>/startup-suite.json`
+/// and supports managing the list through `appload {"startup": ...}`.
+#[test]
+fn headless_cli_manages_and_autoloads_startup_suite() {
+    let dir = std::env::temp_dir().join(format!("cadcraft-cli-startup-suite-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let cfg = dir.join("cfg");
+    let routine = dir.join("boot.lsp");
+    std::fs::write(&routine, "(defun c:bootping () (princ \"boot-ok\") (princ))").unwrap();
+
+    let cfg_s = cfg.to_string_lossy().to_string();
+    let add_params = serde_json::json!({"startup": "add", "path": routine.to_string_lossy()}).to_string();
+    let add_out = cli(&["run", "--metric", "--config-dir", &cfg_s, "--cmd", &format!("appload {add_params}")]);
+    assert!(add_out.status.success(), "{:?}: {}", add_out.status, String::from_utf8_lossy(&add_out.stderr));
+    assert!(cfg.join("startup-suite.json").is_file(), "startup-suite.json persisted in config dir");
+
+    // A second headless run with the same config dir auto-loads `boot.lsp` before running the script.
+    let run_out = cli(&["run", "--metric", "--config-dir", &cfg_s, "--script", "BOOTPING"]);
+    let err = String::from_utf8_lossy(&run_out.stderr);
+    assert!(run_out.status.success(), "{:?}: {err}", run_out.status);
+    assert!(err.lines().any(|line| line == "boot-ok"), "{err}");
+
+    // Switching to a new drawing mid-script also autoloads the Startup Suite in the new drawing.
+    let mid_out = cli(&["run", "--metric", "--config-dir", &cfg_s, "--script", "NEW\nBOOTPING"]);
+    let mid_err = String::from_utf8_lossy(&mid_out.stderr);
+    assert!(mid_out.status.success(), "{:?}: {mid_err}", mid_out.status);
+    assert!(mid_err.lines().any(|line| line == "boot-ok"), "{mid_err}");
+
+    // With `--config-dir=""` (isolated), Startup Suite is not loaded.
+    let iso_out = cli(&["run", "--metric", "--config-dir=", "--script", "BOOTPING"]);
+    let iso_err = String::from_utf8_lossy(&iso_out.stderr);
+    assert!(!iso_err.lines().any(|line| line == "boot-ok"), "{iso_err}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
