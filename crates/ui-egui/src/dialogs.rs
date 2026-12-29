@@ -37,9 +37,11 @@ pub(crate) enum Close {
 pub fn show(app: &mut CadApp, ctx: &egui::Context) {
     crate::mtext_editor::show(app, ctx);
     crate::attentry::show(app, ctx);
+    crate::qleaderdlg::show(app, ctx);
     crate::line_editor::show(app, ctx);
     crate::quick::quick_properties(app, ctx);
     crate::lisp_ide::plugin_menu_overlay(app, ctx);
+    crate::laywalkdlg::end_without_window(app);
     let close = std::mem::take(&mut app.close_dialog);
     if close == Close::Asked {
         app.close_dialog = Close::Now;
@@ -69,6 +71,7 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
             // Hidden while a transparent command runs, it stays for when the array goes on.
             open |= app.array_dlg.is_some();
         }
+        crate::laywalkdlg::DIALOG => crate::laywalkdlg::dialog(app, ctx, &mut open),
         "aliasedit" => crate::aliasdlg::dialog(app, ctx, &mut open),
         "find" => crate::finddlg::dialog(app, ctx, &mut open),
         "vbaide" => crate::lisp_ide::dialog(app, ctx, &mut open),

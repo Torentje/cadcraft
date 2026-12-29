@@ -3,6 +3,7 @@ use super::{
     Accept, Entity, EntityKind, Handle, Input, Interactive, Mat3, Prompt, Result, SelectKind, SelectMode, Session, Step, Value, Vec2, bad, json,
     line, points_param,
 };
+use crate::select::SelectArea;
 use cadcraft_geom::Arc;
 
 /// The 2D shape of a STRETCH selection area in projected view coordinates.
@@ -29,6 +30,14 @@ impl StretchArea {
     /// Construct a polygonal stretch area selected under `orbit`.
     fn polygon(poly: Vec<Vec2>, orbit: cadcraft_render::Orbit3d) -> Self {
         Self { shape: StretchShape::Polygon(poly), orbit }
+    }
+
+    /// Convert a [`SelectArea`] captured in `orbit` into a [`StretchArea`].
+    fn from_select(area: SelectArea, orbit: cadcraft_render::Orbit3d) -> Self {
+        match area {
+            SelectArea::Box(bx) => Self::r#box(bx, orbit),
+            SelectArea::Polygon(poly) => Self::polygon(poly, orbit),
+        }
     }
 
     /// True when 3D world point `p` projects inside this stretch area under its stored orbit.
@@ -259,7 +268,9 @@ enum StretchPhase {
 /// STRETCH: "Select objects" repeats until Enter. Crossing windows (implied right to left, or after
 /// `C`), windows (left to right, or after `W`) and polygons (`CP`, `WP`) select objects and mark
 /// the area whose vertices move; objects picked one at a time (or by a fence, `F`, or
-/// All/Last/Previous) move whole. Then the base point or Displacement, and the second point.
+/// All/Last/Previous) move whole. A pickfirst selection skips "Select objects": the windows that
+/// selected it with no command running mark the area, and its picked objects move whole. Then
+/// the base point or Displacement, and the second point.
 #[derive(Default)]
 pub(super) struct StretchM {
     phase: StretchPhase,
@@ -268,6 +279,9 @@ pub(super) struct StretchM {
     whole: Vec<Handle>,
     /// The selection windows and polygons: vertices inside any of them move.
     windows: Vec<StretchArea>,
+    /// For a pickfirst selection, the windows that selected each object: only those move its
+    /// vertices (another window over it that did not select it leaves them).
+    own_windows: std::collections::HashMap<Handle, Vec<StretchArea>>,
     removing: bool,
     /// `C`, `W`, `BOX`, `CP`, `WP` or `F` was typed: the next points are that kind of selection.
     mode: Option<SelectMode>,
@@ -281,6 +295,11 @@ pub(super) struct StretchM {
 }
 
 impl StretchM {
+    /// The areas whose vertices of `h` move.
+    fn areas(&self, h: Handle) -> &[StretchArea] {
+        self.own_windows.get(&h).map_or(&self.windows, Vec::as_slice)
+    }
+
     fn add(&mut self, s: &mut Session, hs: Vec<Handle>, whole: bool) {
         let n = hs.len();
         for h in hs {
@@ -477,7 +496,7 @@ impl StretchM {
             let EntityKind::Image(img) = &e.kind else {
                 continue;
             };
-            let moves = self.whole.contains(h) || self.windows.iter().any(|a| a.contains(img.insert));
+            let moves = self.whole.contains(h) || self.areas(*h).iter().any(|a| a.contains(img.insert));
             if moves {
                 moving.push(*h);
             }
@@ -488,7 +507,7 @@ impl StretchM {
         for h in self.objs.iter().filter(|h| !self.whole.contains(h)) {
             let locked = doc.entity(*h).and_then(|e| doc.layer(&e.common.layer)).is_some_and(|l| l.locked);
             if !locked {
-                doc.modify_entity(*h, |e| stretch_entity(e, &self.windows, d))?;
+                doc.modify_entity(*h, |e| stretch_entity(e, self.areas(*h), d))?;
             }
         }
         s.set_selection(Vec::new());
@@ -497,10 +516,39 @@ impl StretchM {
 }
 
 impl Interactive for StretchM {
+    fn holds_point(&self) -> bool {
+        let shape = self.mode.as_ref().is_some_and(|m| !m.pts.is_empty());
+        shape || self.corner.is_some() || !self.windows.is_empty() || !self.objs.is_empty()
+    }
+    fn holds_object(&self) -> bool {
+        !self.objs.is_empty()
+    }
     fn name(&self) -> &'static str {
         "STRETCH"
     }
     fn begin(&mut self, s: &mut Session) -> Result<Step> {
+        // A pickfirst selection is stretched at once: the vertices inside the windows that
+        // selected its objects move, and objects picked one at a time move whole (#832).
+        let pre = s.selection();
+        // Windows drawn before the drawing changed don't say what to stretch: select again.
+        if !pre.is_empty()
+            && s.settings.pickfirst
+            && let Some(windows) = s.selection_windows()
+        {
+            let orbit = s.edit_orbit();
+            for (area, hs) in windows {
+                let area = StretchArea::from_select(area, orbit);
+                for h in hs {
+                    self.own_windows.entry(h).or_default().push(area.clone());
+                }
+            }
+            self.whole = pre.iter().copied().filter(|h| !self.own_windows.contains_key(h)).collect();
+            self.objs = pre;
+            s.remember_selection(&self.objs);
+            s.echo(format!("{} found", self.objs.len()));
+            self.phase = StretchPhase::Base;
+            return Ok(Step::Continue);
+        }
         s.set_selection(Vec::new());
         s.echo("Select objects to stretch by crossing-window or crossing-polygon...");
         Ok(Step::Continue)
@@ -591,7 +639,8 @@ impl Interactive for StretchM {
                         if self.whole.contains(&e.handle) {
                             e.kind.transform(&m);
                         } else {
-                            stretch_entity_preview(&mut e, &self.windows, c - base);
+                            let h = e.handle;
+                            stretch_entity_preview(&mut e, self.areas(h), c - base);
                         }
                         e.kind
                     })

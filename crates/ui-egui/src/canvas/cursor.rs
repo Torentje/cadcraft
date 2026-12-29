@@ -136,7 +136,10 @@ pub(super) fn draw_tracking(
 
 /// The rubber-band and snap-adjusted cursor point for the current prompt (the engine's
 /// `Session::snap_cursor`: object snaps, acquiring tracking points, grid, tracking paths, ortho).
-pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcraft_render::Orbit3d, ctx: &egui::Context) -> Vec2 {
+/// `shift` is the Shift of the press this point is for (the live modifier when hovering): it
+/// overrides ortho, so a Shift click keeps it even when Shift was let go before the button.
+/// Returns the point and, while a TK run waits, the point before the run held it on its axis.
+pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcraft_render::Orbit3d, ctx: &egui::Context, shift: bool) -> (Vec2, Option<Vec2>) {
     let prompt = app.session.current_prompt();
     let wants_point = app.session.accepts_work_point();
     let base = prompt.as_ref().and_then(|p| p.base);
@@ -163,15 +166,15 @@ pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
                 app.canvas.cursor = Some(pt);
                 app.session.cursor = pt;
                 app.session.cursor_deferred = hit.deferred;
-                return pt;
+                return (pt, None);
             }
         }
-        return raw;
+        return (raw, None);
     }
     let Some(work_raw) = orbit.unproject_xy(raw) else {
-        return raw;
+        return (raw, None);
     };
-    let (now, shift) = ctx.input(|i| (i.time, i.modifiers.shift));
+    let now = ctx.input(|i| i.time);
     let q =
         snap::tracking::CursorQuery { base, deferred, corner, aperture: app.session.settings.aperture / xf.scale, tol: 6.0 / xf.scale, now, shift };
     let r = app.session.snap_cursor(work_raw, &q);
@@ -181,7 +184,7 @@ pub(super) fn effective_point(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
     app.canvas.snap = r.snap;
     app.canvas.track = r.track;
     app.canvas.grid = r.grid;
-    r.point
+    (r.point, r.before_run)
 }
 
 /// Where the crosshair is drawn for the pointer at `hover`: on the grid point snap mode holds the
@@ -230,6 +233,11 @@ fn snap_cycle(app: &mut CadApp, raw: Vec2, ap: f64) -> Option<usize> {
     c.map(|c| c.index)
 }
 
+/// Where a click at `p` carries the TK run that asks for its next point; `p` itself without one.
+pub(super) fn on_run(app: &CadApp, p: Vec2) -> Vec2 {
+    app.session.tracking_run(p).map_or(p, |(_, next)| next)
+}
+
 /// The cursor under a one-pick object snap override (`Session::snap_override`: END, NON…) or
 /// while Tab cycles the candidates: the snap of that mode (or the cycled candidate) replaces
 /// what the running snaps found; with none, a running snap no longer holds the cursor.
@@ -262,11 +270,13 @@ pub(super) fn override_cursor(app: &mut CadApp, raw: Vec2, xf: &Xf, orbit: cadcr
     let p = match (hit, app.canvas.snap, work_raw) {
         (Some(h), _, _) => {
             app.canvas.snap = Some(h);
-            h.point
+            // At TK's "Next point" the snap keeps its marker, and the click carries the run along its axis.
+            on_run(app, h.point)
         }
         (None, Some(_), Some(w)) => {
             app.canvas.snap = None;
-            w
+            // A typed snap that finds nothing is looked for again where the click is.
+            if over.is_some_and(|mode| mode != 0) { w } else { on_run(app, w) }
         }
         (None, Some(_), None) => {
             app.canvas.snap = None;

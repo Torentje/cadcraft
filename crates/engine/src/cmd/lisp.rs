@@ -923,6 +923,7 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
             let before = st.doc.clone();
             let started = st.doc.clone();
             let doc_uid = st.uid;
+            let drawing = st.shown_drawing_id;
             let selection_before = st.selection.clone();
             s.running = Some(crate::Running {
                 id: "dotnet.pick".into(),
@@ -931,6 +932,9 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                 started,
                 selection_before,
                 doc_uid,
+                drawing,
+                points_in: None,
+                mods_in: None,
             });
             Ok(json!({ "status": "waiting" }))
         }
