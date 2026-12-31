@@ -49,6 +49,7 @@ pub use blocks::library::{clear_library_cache, list_library, read_library_file};
 pub use dimstyle_cli::usable_dim_style_name;
 pub use draw2::breakline::BreaklineOptions;
 pub use draw2::mline::{mline_style_in_use, usable_mline_style_name};
+pub use image::is_image_ext;
 pub use inquiry::is_system_xdata_app;
 pub use layer::state_is_applied as layer_state_is_applied;
 pub use layer::walk::{LayerWalk, WalkLayer};
@@ -259,7 +260,6 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(text_contents::specs());
         v.extend(constraints::specs());
         v.extend(lisp::specs());
-        v.extend(image::specs());
         v
     })
 }

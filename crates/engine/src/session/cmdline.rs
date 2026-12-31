@@ -205,6 +205,9 @@ impl Session {
         }
         if prompt.accept.point {
             self.note_tilted_ucs();
+            // `x,y` names no Z. A relative point has the last point's and `*x,y` is on the world's
+            // plane, also when that Z is 0.
+            let has_z = tt.trim_start().starts_with(['@', '*']) || tt.split(',').count() == 3;
             // A displacement is typed as the vector, not as a place the UCS origin is added to.
             if prompt.displacement
                 && self.point_mods.is_empty()
@@ -212,18 +215,25 @@ impl Session {
             {
                 let at = self.parse_typed_point3(tt, self.last_point3());
                 self.point_typed = Some((v, at.map_or(v, Vec3::xy)));
-                self.point_z = at.map_or(0.0, |p| p.z);
+                self.point_z = at.map(|p| p.z).filter(|z| has_z || *z != 0.0);
                 let r = self.input(Input::Point(v));
-                self.point_z = 0.0;
+                self.point_z = None;
                 self.point_typed = None;
                 return r;
             }
-            if let Some(p) = self.parse_typed_point3(tt, self.last_point3()) {
+            let mut last = self.last_point3();
+            // An offset to the second point of `getdist` is level with the first, which isn't LASTPOINT.
+            // `@` alone is no offset: it is LASTPOINT itself, with its own Z.
+            let offset = tt.chars().any(|c| !matches!(c, '@' | '*') && !c.is_whitespace());
+            if let Some(z) = self.lisp_dist_z().filter(|_| offset) {
+                last.z = z;
+            }
+            if let Some(p) = self.parse_typed_point3(tt, last) {
                 self.last_polar = prompt::parse_polar_text(tt, &self.angle_settings());
-                self.point_z = p.z;
+                self.point_z = (has_z || p.z != 0.0).then_some(p.z);
                 self.point_typed = self.parse_typed_displacement(tt).map(|v| (v, p.xy()));
                 let r = self.typed_point(p.xy());
-                self.point_z = 0.0;
+                self.point_z = None;
                 self.point_typed = None;
                 return r;
             }
@@ -254,7 +264,8 @@ impl Session {
     /// `last_point` in model XY (`z = 0`) coordinates and projects to the 2D view plane when the
     /// active prompt selects objects or areas in view space (`!prompt_wants_work_point()`).
     fn typed_point(&mut self, p: Vec2) -> Result<()> {
-        if !p.is_finite() || !self.point_z.is_finite() {
+        let z = self.point_z();
+        if !p.is_finite() || !z.is_finite() {
             return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));
         }
         let wants_work = self.prompt_wants_work_point();
@@ -262,7 +273,7 @@ impl Session {
             p
         } else {
             let orbit = self.edit_orbit();
-            if orbit.is_top() { p } else { orbit.project(p.to3(self.point_z)) }
+            if orbit.is_top() { p } else { orbit.project(p.to3(z)) }
         };
         if !pt.is_finite() {
             return Err(EngineError::Other("Invalid point: non-finite projected coordinates".into()));
@@ -278,22 +289,30 @@ impl Session {
             lisp::value::Value::Real(r) => self.typed_token(&format!("{r}"), false),
             lisp::value::Value::Str(s) => self.typed_token(&s, false),
             other => match other.as_point() {
-                // A point from LISP is in the current UCS, as typed coordinates are, and a 3D
-                // point keeps its Z, as a typed `x,y,z` does.
-                Some(p) if p.iter().all(|c| c.is_finite()) => {
-                    let ucs = self.input_ucs();
-                    let xy = ucs.to_wcs(Vec2::new(p[0], p[1]));
-                    self.point_z = p.get(2).copied().map_or(0.0, |z| ucs.to_wcs3(Vec3::new(p[0], p[1], z)).z);
-                    let r = self.typed_point(xy);
-                    self.point_z = 0.0;
-                    r
-                }
-                None | Some(_) => {
+                Some(p) => self.input_lisp_point(p),
+                None => {
                     self.echo(format!("Invalid input: {}", lisp::value::to_text(&other, true)));
                     Ok(())
                 }
             },
         }
+    }
+
+    /// Give the running command a point from LISP. It is in the current UCS, as typed coordinates
+    /// are, and keeps its Z, as a typed `x,y,z` does.
+    pub(crate) fn input_lisp_point(&mut self, [x, y, z]: [f64; 3]) -> Result<()> {
+        if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+            return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));
+        }
+        let ucs = self.input_ucs();
+        let wcs_z = ucs.to_wcs3(Vec3::new(x, y, z)).z;
+        if !wcs_z.is_finite() {
+            return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));
+        }
+        self.point_z = Some(wcs_z);
+        let r = self.typed_point(ucs.to_wcs(Vec2::new(x, y)));
+        self.point_z = None;
+        r
     }
 
     /// Run a script, as AutoCAD reads one: a space or a line end ends an input, and an empty

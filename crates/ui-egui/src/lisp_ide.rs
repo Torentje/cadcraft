@@ -1225,33 +1225,35 @@ fn run_lisp_command_from_ui(app: &mut CadApp, cmd: &str) {
     }
 }
 
+/// Deferred action triggered from the `Plugins` menu-bar dropdown.
+pub enum PluginMenuAction {
+    Netload,
+    OpenStudio,
+    ToggleFloating,
+    RunDotnet(String, String),
+    RunLisp(String),
+}
+
 /// Top menu-bar dropdown (`Plugins`) for quick access to loaded `.NET` DLL and AutoLISP commands.
-pub fn plugin_menubar_item(app: &mut CadApp, ui: &mut egui::Ui) {
-    let mut do_netload = false;
-    let mut do_open_studio = false;
-    let mut toggle_floating = false;
-    let mut run_dotnet_cmd: Option<(String, String)> = None;
-    let mut run_lisp_cmd: Option<String> = None;
+pub fn plugin_menu_title<'a>(app: &'a CadApp, action: &'a std::cell::Cell<Option<PluginMenuAction>>) -> craft::ui::menu::MenuTitle<'a> {
+    use craft::ui::contract::{Props as _, Show as _};
+    use craft::ui::display::Divider;
+    use craft::ui::menu::{MenuItem, MenuTitle};
 
     let plugin_count =
         app.lisp_ide.as_ref().map_or(0, |ide| ide.loaded_dlls.len() + usize::from(ide.loaded_code.is_some() && !ide.commands.is_empty()));
     let label = if plugin_count > 0 {
-        RichText::new(format!("{} ({plugin_count})", crate::tl!("Plugins"))).strong().color(egui::Color32::from_rgb(0x38, 0xb6, 0xff))
+        format!("{} ({plugin_count})", crate::tl!("Plugins"))
     } else {
-        RichText::new(crate::tl!("Plugins").to_string())
+        crate::tl!("Plugins").to_string()
     };
 
-    ui.menu_button(label, |ui| {
-        if ui
-            .button(RichText::new(format!("📂 {}...", crate::tl!("Open .lsp / .vb / .cs"))).strong().color(egui::Color32::from_rgb(0x38, 0xb6, 0xff)))
-            .clicked()
-        {
-            do_netload = true;
-            ui.close();
+    MenuTitle::new(label, move |ui| {
+        if MenuItem::new(format!("📂 {}...", crate::tl!("Open .lsp / .vb / .cs"))).show(ui).ran {
+            action.set(Some(PluginMenuAction::Netload));
         }
-        if ui.button(format!("🛠 {}...", crate::tl!("Open NETLOAD Studio (VBAIDE)"))).clicked() {
-            do_open_studio = true;
-            ui.close();
+        if MenuItem::new(format!("🛠 {}...", crate::tl!("Open NETLOAD Studio (VBAIDE)"))).show(ui).ran {
+            action.set(Some(PluginMenuAction::OpenStudio));
         }
         if let Some(ide) = app.lisp_ide.as_ref()
             && (!ide.loaded_dlls.is_empty() || (ide.loaded_code.is_some() && !ide.commands.is_empty()))
@@ -1261,61 +1263,63 @@ pub fn plugin_menubar_item(app: &mut CadApp, ui: &mut egui::Ui) {
             } else {
                 format!("  {}", crate::tl!("Show Floating Command Menu"))
             };
-            if ui.button(float_label).clicked() {
-                toggle_floating = true;
-                ui.close();
+            if MenuItem::new(float_label).show(ui).ran {
+                action.set(Some(PluginMenuAction::ToggleFloating));
             }
             for dll in &ide.loaded_dlls {
-                ui.separator();
-                ui.label(RichText::new(dll.name.as_str()).strong().color(egui::Color32::from_rgb(0x38, 0xb6, 0xff)));
+                Divider::horizontal().show(ui);
+                MenuItem::new(dll.name.replace('&', "&&")).enabled(false).show(ui);
                 for cmd in &dll.commands {
-                    if ui.button(RichText::new(format!("▶ {cmd}")).monospace().strong().color(egui::Color32::from_rgb(0x4e, 0xc9, 0x6f))).clicked()
-                    {
-                        run_dotnet_cmd = Some((dll.path.clone(), cmd.clone()));
-                        ui.close();
+                    if MenuItem::new(format!("▶ {}", cmd.replace('&', "&&"))).show(ui).ran {
+                        action.set(Some(PluginMenuAction::RunDotnet(dll.path.clone(), cmd.clone())));
                     }
                 }
             }
             if ide.loaded_code.is_some() && !ide.commands.is_empty() {
-                ui.separator();
-                ui.label(RichText::new(format!("📜 {}", ide.file_name)).strong().color(egui::Color32::from_rgb(0x38, 0xb6, 0xff)));
+                Divider::horizontal().show(ui);
+                MenuItem::new(format!("📜 {}", ide.file_name.replace('&', "&&"))).enabled(false).show(ui);
                 for cmd in &ide.commands {
-                    if ui.button(RichText::new(format!("▶ {cmd}")).monospace().strong().color(egui::Color32::from_rgb(0x4e, 0xc9, 0x6f))).clicked()
-                    {
-                        run_lisp_cmd = Some(cmd.clone());
-                        ui.close();
+                    if MenuItem::new(format!("▶ {}", cmd.replace('&', "&&"))).show(ui).ran {
+                        action.set(Some(PluginMenuAction::RunLisp(cmd.clone())));
                     }
                 }
             }
         }
-    });
+    })
+}
 
-    if toggle_floating && let Some(ide) = app.lisp_ide.as_mut() {
-        ide.show_plugin_menu = !ide.show_plugin_menu;
-    }
-    if do_netload {
-        if app.lisp_ide.is_none() {
-            app.lisp_ide = Some(LispIdeState::default());
+/// Execute a deferred action chosen in [`plugin_menu_title`].
+pub fn run_plugin_menu_action(app: &mut CadApp, ctx: &egui::Context, action: PluginMenuAction) {
+    match action {
+        PluginMenuAction::ToggleFloating => {
+            if let Some(ide) = app.lisp_ide.as_mut() {
+                ide.show_plugin_menu = !ide.show_plugin_menu;
+            }
         }
-        open_file_into_ide(app);
-    }
-    if do_open_studio {
-        if app.lisp_ide.is_none() {
-            app.lisp_ide = Some(LispIdeState::default());
+        PluginMenuAction::Netload => {
+            if app.lisp_ide.is_none() {
+                app.lisp_ide = Some(LispIdeState::default());
+            }
+            open_file_into_ide(app);
         }
-        app.ui.dialog = Some("vbaide".into());
-    }
-    if let Some((dll_path, cmd)) = run_dotnet_cmd {
-        if let Some(id) = ui.ctx().memory(|m| m.focused()) {
-            ui.ctx().memory_mut(|m| m.surrender_focus(id));
+        PluginMenuAction::OpenStudio => {
+            if app.lisp_ide.is_none() {
+                app.lisp_ide = Some(LispIdeState::default());
+            }
+            app.ui.dialog = Some("vbaide".into());
         }
-        spawn_dotnet_command(app, &dll_path, &cmd);
-    }
-    if let Some(cmd) = run_lisp_cmd {
-        if let Some(id) = ui.ctx().memory(|m| m.focused()) {
-            ui.ctx().memory_mut(|m| m.surrender_focus(id));
+        PluginMenuAction::RunDotnet(dll_path, cmd) => {
+            if let Some(id) = ctx.memory(|m| m.focused()) {
+                ctx.memory_mut(|m| m.surrender_focus(id));
+            }
+            spawn_dotnet_command(app, &dll_path, &cmd);
         }
-        run_lisp_command_from_ui(app, &cmd);
+        PluginMenuAction::RunLisp(cmd) => {
+            if let Some(id) = ctx.memory(|m| m.focused()) {
+                ctx.memory_mut(|m| m.surrender_focus(id));
+            }
+            run_lisp_command_from_ui(app, &cmd);
+        }
     }
 }
 
