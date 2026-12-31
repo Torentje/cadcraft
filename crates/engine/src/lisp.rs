@@ -172,6 +172,8 @@ pub struct LispState {
     acad_loaded: bool,
     /// A drawing whose startup files wait ([`Session::hold_lisp_startup`]).
     startup_held: Option<u64>,
+    /// Texts loaded under automation roots, by name: kept apart, and never read outside them.
+    confined_files: HashMap<String, String>,
     /// Memory caps (lowered by tests).
     pub(crate) limits: Limits,
     /// The host draws frames and calls [`Session::lisp_tick`] in each ([`Session::lisp_by_frames`]).
@@ -265,6 +267,8 @@ struct Run {
     inputs: std::collections::VecDeque<Value>,
     /// Run to the end without waiting (programmatic calls): `get…` without an input gets nil.
     blocking: bool,
+    /// The automation roots it is held to ([`Session::lisp_held`]).
+    roots: Option<Arc<crate::file_access::AutomationRoots>>,
     /// An expression typed at a command's prompt ([`Session::lisp_eval_answer`]): blocking, with
     /// [`ANSWER_CAP`] steps instead of [`BLOCKING_CAP`].
     answer: bool,
@@ -405,11 +409,21 @@ impl Session {
         if self.lisp.active {
             return Err(crate::EngineError::Other("a LISP routine is already running".into()));
         }
-        // The drawing is asked for before the flag is set: a refusal must not leave a routine
+        // The drawing is asked for before anything else: a refusal must not leave a routine
         // "running" (#4526).
-        let Ok(st) = self.state() else {
+        if self.state().is_err() {
             return Err(crate::EngineError::Other("no drawing is open: open or create one to run AutoLISP".into()));
-        };
+        }
+        // The drawing's startup LISP comes before any other code in it. Where it has to wait (for a
+        // command, or for the file a blank drawing stands in for), the person's code goes ahead;
+        // code under automation roots does not, or the startup step would run what it defines.
+        self.lisp_autoload_before("expression")?;
+        if crate::file_access::current().is_some() && self.lisp_startup_waits() {
+            return Err(crate::EngineError::Other(
+                "startup LISP has not run in this drawing yet: finish the waiting command, or wait until the drawing being read is open".into(),
+            ));
+        }
+        let st = self.state()?;
         let before = Some((st.doc.clone(), st.selection.clone()));
         let uid = st.uid;
         self.lisp.active = true;
@@ -430,6 +444,7 @@ impl Session {
             before,
             inputs: inputs.into(),
             blocking,
+            roots: crate::file_access::current(),
             answer,
             deferred: false,
             steps: 0,
@@ -519,8 +534,31 @@ impl Session {
         }
     }
 
+    /// Run `f`, which carries the routine in hand on or ends it, under the automation roots the
+    /// routine is held to: those in force now, else those it was last carried on under. What
+    /// arrives outside a host's guard (an input, a cancel, a switch of drawing) must not lift
+    /// them, from its `*error*` or from the answer it gives a command.
+    fn lisp_held(&mut self, f: impl FnOnce(&mut Self)) {
+        let Some(run) = self.lisp.run.as_mut() else { return f(self) };
+        if let Some(now) = crate::file_access::current() {
+            run.roots = Some(now);
+        }
+        let (roots, uid) = (run.roots.clone(), run.uid);
+        // The person's routine, carried on under roots in a drawing whose startup files still wait:
+        // from here on its definitions may be automation's, which the startup step must not call.
+        if roots.is_some() && self.lisp_startup_pending(uid) {
+            self.lisp.autoloaded.insert(uid);
+            self.echo("startup LISP is not loaded in this drawing: an agent carried on a LISP routine here first");
+        }
+        crate::file_access::confine(roots.as_ref(), || f(self));
+    }
+
     /// Run the machine until it finishes or waits.
     fn lisp_drive(&mut self) {
+        self.lisp_held(Self::lisp_slices);
+    }
+
+    fn lisp_slices(&mut self) {
         loop {
             let Some(mut run) = self.lisp.run.take() else { return };
             if run.waiting.is_some() {
@@ -777,6 +815,10 @@ impl Session {
 
     /// A LISP error: run `*error*` when the routine defined one, else print it.
     fn lisp_error(&mut self, e: LispError) {
+        self.lisp_held(|s| s.lisp_fail(e));
+    }
+
+    fn lisp_fail(&mut self, e: LispError) {
         let Some(mut run) = self.lisp.run.take() else { return };
         // A block definition the failed routine began is dropped: a later routine's entities
         // would otherwise go into it instead of the drawing (#1662). A definition still spans
@@ -1185,6 +1227,13 @@ impl Session {
     }
 }
 
+impl LispState {
+    /// The texts loaded by name, those of automation roots (`confined`) or the person's.
+    fn texts(&mut self, confined: bool) -> &mut HashMap<String, String> {
+        if confined { &mut self.confined_files } else { &mut self.files }
+    }
+}
+
 pub(crate) use builtins::resolve_support_file;
 pub(crate) use drawing::from_json as drawing_from_json;
 pub(crate) use drawing::{load_source, support_file};
@@ -1193,40 +1242,48 @@ impl Session {
     /// A file APPLOAD loaded, by its name (with or without `.lsp`, any case).
     pub(crate) fn lisp_file(&self, name: &str) -> Option<String> {
         let key = file_key(name);
-        self.lisp.files.get(&key).cloned()
+        let confined = crate::file_access::current().and_then(|_| self.lisp.confined_files.get(&key));
+        confined.or_else(|| self.lisp.files.get(&key)).cloned()
     }
 
     /// Load a LISP file (APPLOAD, a dropped `.lsp` file): its forms run in the active drawing,
     /// and `(load name)` finds it later even where there is no file system. `blocking`: run to
     /// the end (programmatic calls).
     pub fn lisp_load(&mut self, name: &str, text: &str, blocking: bool) -> crate::Result<Option<std::result::Result<Value, String>>> {
-        if let Some(parent) = std::path::Path::new(name).parent().and_then(|p| p.to_str()).filter(|s| !s.is_empty()) {
+        let confined = crate::file_access::current().is_some();
+        let prev_dir = self.lisp_file_dir.clone();
+        if !confined
+            && let Some(parent) = std::path::Path::new(name).parent().and_then(|p| p.to_str()).filter(|s| !s.is_empty())
+        {
             self.lisp_file_dir = Some(parent.to_string());
         }
         let key = file_key(name);
-        let before = self.lisp.files.insert(key.clone(), text.to_string());
+        let before = self.lisp.texts(confined).insert(key.clone(), text.to_string());
         // A load the start refuses (a routine is running, the text does not read) leaves what was
         // registered under the name as it was; the file's own forms still find their source by name.
         let r = match self.lisp_eval(text, false, blocking, Vec::new()) {
             Ok(r) => r,
             Err(e) => {
+                self.lisp_file_dir = prev_dir;
                 match before {
-                    Some(old) => self.lisp.files.insert(key, old),
-                    None => self.lisp.files.remove(&key),
+                    Some(old) => self.lisp.texts(confined).insert(key, old),
+                    None => self.lisp.texts(confined).remove(&key),
                 };
                 return Err(e);
             }
         };
-        if let Some(idx) = self.lisp.user_loaded.iter().position(|(k, _)| *k == key) {
-            self.lisp.user_loaded[idx].1 = text.to_string();
-            for done in self.lisp.user_loaded_uids.values_mut() {
-                *done = (*done).min(idx);
+        if !confined {
+            if let Some(idx) = self.lisp.user_loaded.iter().position(|(k, _)| *k == key) {
+                self.lisp.user_loaded[idx].1 = text.to_string();
+                for done in self.lisp.user_loaded_uids.values_mut() {
+                    *done = (*done).min(idx);
+                }
+            } else {
+                self.lisp.user_loaded.push((key, text.to_string()));
             }
-        } else {
-            self.lisp.user_loaded.push((key, text.to_string()));
-        }
-        if let Ok(st) = self.state() {
-            self.lisp.user_loaded_uids.insert(st.uid, self.lisp.user_loaded.len());
+            if let Ok(st) = self.state() {
+                self.lisp.user_loaded_uids.insert(st.uid, self.lisp.user_loaded.len());
+            }
         }
         let shown = std::path::Path::new(name).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or(name).to_string();
         // A file still waiting for input has not loaded: `lisp_end` says so when it has.
