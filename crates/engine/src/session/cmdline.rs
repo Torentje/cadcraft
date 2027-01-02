@@ -353,7 +353,7 @@ impl Session {
         if !x.is_finite() || !y.is_finite() || !z.is_finite() {
             return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));
         }
-        let ucs = self.input_ucs();
+        let (ucs, _) = self.typing_ucs();
         let wcs_z = ucs.to_wcs3(Vec3::new(x, y, z)).z;
         if !wcs_z.is_finite() {
             return Err(EngineError::Other("Invalid point: non-finite coordinates".into()));

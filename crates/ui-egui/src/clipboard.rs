@@ -158,6 +158,109 @@ fn detect_ctrl_v_image_fallback(app: &mut CadApp, ctx: &egui::Context, fired: &[
     (shift, ctrl_v_key)
 }
 
+
+#[allow(clippy::too_many_arguments)]
+fn handle_paste_text_event(
+    app: &mut CadApp,
+    text: String,
+    shift: bool,
+    own: bool,
+    local_copy: Option<&LocalCopy>,
+    last_hash: &mut Option<u64>,
+    typed_len: &mut usize,
+    kept: &mut Vec<egui::Event>,
+    out: &mut Vec<ShortcutAction>,
+) {
+    let paste_cmd = if shift { "pasteblock" } else { "pasteclip" };
+    // The oldest request sent in an earlier frame and still unanswered gets this `Paste`. It completes
+    // the held command only if the command asked for that request; otherwise it is stale.
+    let (answered, held) = take_answer(app);
+    let head = text.get(..text.len().min(64)).unwrap_or(&text).trim_start();
+    let typing_in_cmd = !app.cmd.buffer.is_empty()
+        || app.session.prompting()
+        || head.starts_with('(')
+        || head.starts_with('!')
+        || cadcraft_engine::is_bare_lisp_prefix(head);
+    let mut loaded = false;
+    if clipboard::incomplete_system_text(&text) {
+        recover_incomplete_dxf(app, local_copy, &text, answered, held, paste_cmd, out);
+        return;
+    }
+    let is_tsv = !text.starts_with(LOCAL_COPY_PREFIX) && cadcraft_engine::cmd::table::is_tsv_table(&text);
+    let drawing_payload = if is_tsv {
+        false
+    } else if text.starts_with(LOCAL_COPY_PREFIX) {
+        if held.is_none() && answered.is_some() {
+            return;
+        }
+        let matches_copy = local_copy.is_some_and(|copy| copy.marker == text && copy.matches_session(&app.session));
+        if !matches_copy && held.is_none() {
+            app.session.echo("These clipboard objects are only available in the CADCraft window that copied them.");
+            return;
+        }
+        true
+    } else {
+        let keep = protects_open_paste(app, held.is_none(), answered);
+        let drawing;
+        (drawing, loaded) = system_drawing(app, &text, last_hash, keep);
+        drawing
+    };
+    if held.is_none() && answered.is_some() {
+        adopt_late_answer(app, loaded, answered);
+        return;
+    }
+    let command_line_owns = own && held.is_none() && (*typed_len > 0 || !app.cmd.buffer.is_empty() || app.session.prompting());
+    if !drawing_payload
+        && !shift
+        && !command_line_owns
+        && !typing_in_cmd
+        && cadcraft_engine::cmd::table::is_tsv_table(&text)
+        && (held.is_none() || held.as_ref().is_some_and(|p| p.id == "pasteclip"))
+    {
+        out.push(ShortcutAction::PasteTable(text));
+        return;
+    }
+    if !drawing_payload
+        && !command_line_owns
+        && !shift
+        && !typing_in_cmd
+        && app.session.clipboard.is_empty()
+        && held.as_ref().is_none_or(|p| p.id == "pasteclip")
+        && cadcraft_engine::cmd::picture_before_text(&text)
+        && let Some(Ok(image)) = picture_beside_text(app)
+        && let Some(png) = png_of(&image)
+    {
+        out.push(ShortcutAction::PasteImage(png));
+        return;
+    }
+    if held.as_ref().is_some_and(|p| p.id == crate::paste_special::COMMAND) {
+        let picture = picture_beside_text(app);
+        crate::paste_special::open(app, if drawing_payload { String::new() } else { text }, picture, drawing_payload);
+        return;
+    }
+    if let Some(p) = held {
+        if p.line.is_some() {
+            run_now(app, p);
+        } else {
+            out.push(ShortcutAction::Command(p.id));
+        }
+        return;
+    }
+    if drawing_payload {
+        out.push(ShortcutAction::Command(paste_cmd));
+        return;
+    }
+    if own && !text.is_empty() {
+        app.paste.cancel();
+        if text.len() <= crate::cmdline::MAX_PASTED_BUFFER_BYTES {
+            *typed_len = typed_len.saturating_add(text.chars().count());
+        }
+        kept.push(egui::Event::Paste(text));
+    } else {
+        out.push(ShortcutAction::Command(paste_cmd));
+    }
+}
+
 pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::Event>) -> Vec<ShortcutAction> {
     // Each event with its Shift: the fired chords have none, whatever is held by the time this window reads them.
     let (shift, ctrl_v_key) = detect_ctrl_v_image_fallback(app, ctx, &fired);
@@ -180,7 +283,6 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
     let mut typed_len = 0usize;
     let events = fired.into_iter().map(|e| (e, false, false)).chain(own.into_iter().map(|e| (e, shift, true)));
     for (e, shift, own) in events {
-        let paste_cmd = || if shift { "pasteblock" } else { "pasteclip" };
         match e {
             egui::Event::Copy => {
                 if own {
@@ -195,107 +297,17 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                 out.push(ShortcutAction::Command("cutclip"));
             }
             egui::Event::Paste(text) => {
-                // The oldest request sent in an earlier frame and still unanswered gets this
-                // `Paste`. It completes the held command only if the command asked for that
-                // request; otherwise it is stale: its command no longer waits, and it starts no
-                // paste of its own. With no such request it is an ordinary Ctrl+V.
-                let (answered, held) = take_answer(app);
-                let head = text.get(..text.len().min(64)).unwrap_or(&text).trim_start();
-                let typing_in_cmd = !app.cmd.buffer.is_empty()
-                    || app.session.prompting()
-                    || head.starts_with('(')
-                    || head.starts_with('!')
-                    || cadcraft_engine::is_bare_lisp_prefix(head);
-                // Whether this text made another window's objects the clipboard.
-                let mut loaded = false;
-                if clipboard::incomplete_system_text(&text) {
-                    recover_incomplete_dxf(app, local_copy.as_ref(), &text, answered, held, paste_cmd(), &mut out);
-                    continue;
-                }
-                let is_tsv = !text.starts_with(LOCAL_COPY_PREFIX) && cadcraft_engine::cmd::table::is_tsv_table(&text);
-                let drawing_payload = if is_tsv {
-                    false
-                } else if text.starts_with(LOCAL_COPY_PREFIX) {
-                    if held.is_none() && answered.is_some() {
-                        continue;
-                    }
-                    let matches_copy = local_copy.as_ref().is_some_and(|copy| copy.marker == text && copy.matches_session(&app.session));
-                    if !matches_copy && held.is_none() {
-                        app.session.echo("These clipboard objects are only available in the CADCraft window that copied them.");
-                        continue;
-                    }
-                    // An explicit paste command still runs below when the marker does not match;
-                    // its local-object fallback is its concern.
-                    true
-                } else {
-                    // A stale answer's text is the system clipboard's too, so it is loaded like
-                    // any other, unless a paste prompt is open that its request did not start.
-                    let keep = protects_open_paste(app, held.is_none(), answered);
-                    let drawing;
-                    (drawing, loaded) = system_drawing(app, &text, &mut last_hash, keep);
-                    drawing
-                };
-                if held.is_none() && answered.is_some() {
-                    adopt_late_answer(app, loaded, answered);
-                    continue;
-                }
-                // While the user is typing or a command asks for input, a TSV clipboard paste is
-                // command-line text rather than a new table.
-                // Text typed or pasted earlier in this frame is still in `kept`, not yet in the buffer.
-                let command_line_owns = own && held.is_none() && (typed_len > 0 || !app.cmd.buffer.is_empty() || app.session.prompting());
-                if !drawing_payload
-                    && !shift
-                    && !command_line_owns
-                    && !typing_in_cmd
-                    && cadcraft_engine::cmd::table::is_tsv_table(&text)
-                    && (held.is_none() || held.as_ref().is_some_and(|p| p.id == "pasteclip"))
-                {
-                    out.push(ShortcutAction::PasteTable(text));
-                    continue;
-                }
-                // Text that is not ours (cells copied in a spreadsheet come with text and a picture) while there is nothing
-                // to paste from the drawing: the picture on the clipboard, when it has one.
-                if !drawing_payload
-                    && !command_line_owns
-                    && !shift
-                    && !typing_in_cmd
-                    && app.session.clipboard.is_empty()
-                    && held.as_ref().is_none_or(|p| p.id == "pasteclip")
-                    // Cells copied in a spreadsheet are several lines or columns of text; the clipboard is not read for
-                    // a picture beside one word.
-                    && text.contains(['\t', '\n'])
-                    && let Some(png) = system_picture().and_then(|i| png_of(&i))
-                {
-                    out.push(ShortcutAction::PasteImage(png));
-                    continue;
-                }
-                // A paste asked for from a menu or the command line is the command that was held.
-                if let Some(p) = held {
-                    if p.line.is_some() {
-                        run_now(app, p);
-                    } else {
-                        out.push(ShortcutAction::Command(p.id));
-                    }
-                    continue;
-                }
-                if drawing_payload {
-                    out.push(ShortcutAction::Command(paste_cmd()));
-                    continue;
-                }
-                // Plain text from this window's clipboard chord belongs to the command line; a
-                // floating panel's paste (no event of its own here) keeps pasting what it asked for.
-                if own && !text.is_empty() {
-                    // The text did not answer a held paste; cancel any request still waiting so its
-                    // later fallback cannot replace the command-line text with a paste.
-                    app.paste.cancel();
-                    // The command line refuses a payload over its limit, so it types nothing.
-                    if text.len() <= crate::cmdline::MAX_PASTED_BUFFER_BYTES {
-                        typed_len = typed_len.saturating_add(text.chars().count());
-                    }
-                    kept.push(egui::Event::Paste(text));
-                } else {
-                    out.push(ShortcutAction::Command(paste_cmd()));
-                }
+                handle_paste_text_event(
+                    app,
+                    text,
+                    shift,
+                    own,
+                    local_copy.as_ref(),
+                    &mut last_hash,
+                    &mut typed_len,
+                    &mut kept,
+                    &mut out,
+                );
             }
             egui::Event::PasteImage(image) => {
                 // Ctrl+V with a picture on the clipboard: not text, so no `Paste` comes with it. It can also answer a held
@@ -304,6 +316,10 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                 let (answered, held) = take_answer(app);
                 // An answer to a paste that was given up (escaped, or another command started) pastes nothing.
                 if held.is_none() && answered.is_some() {
+                    continue;
+                }
+                if held.as_ref().is_some_and(|p| p.id == crate::paste_special::COMMAND) {
+                    crate::paste_special::open(app, String::new(), Some(Ok((*image).clone())), false);
                     continue;
                 }
                 // A paste other than the plain one asked for (Paste as Block, Paste to Original Coordinates, or one typed)
@@ -621,21 +637,26 @@ fn take_answer(app: &mut CadApp) -> (Option<u64>, Option<Pending>) {
     (answered, held)
 }
 
-/// The picture on the system clipboard next to its text, if it has one.
+/// The picture on the clipboard next to its text, if it has one and the host can read it.
+fn picture_beside_text(app: &CadApp) -> Option<Result<egui::ColorImage, TooLarge>> {
+    app.services.clipboard_picture.as_ref().and_then(|read| read())
+}
+
+/// There is a picture on the clipboard, but one too large to paste.
+#[derive(Clone, Copy, Debug)]
+pub struct TooLarge;
+
+/// The picture on the system clipboard ([`crate::Services::clipboard_picture`]). Only for the main thread: macOS
+/// takes its pasteboard from one thread at a time.
 #[cfg(not(target_arch = "wasm32"))]
-fn system_picture() -> Option<egui::ColorImage> {
+pub fn system_picture() -> Option<Result<egui::ColorImage, TooLarge>> {
     let image = arboard::Clipboard::new().ok()?.get_image().ok()?;
     // arboard gives no size before the pixels (they are already in memory here); a picture too large is not copied again into
     // a second buffer of ours.
     if !fits([image.width, image.height]) {
-        return None;
+        return (image.width > 0 && image.height > 0).then_some(Err(TooLarge));
     }
-    Some(egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.bytes))
-}
-
-#[cfg(target_arch = "wasm32")]
-fn system_picture() -> Option<egui::ColorImage> {
-    None
+    Some(Ok(egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.bytes)))
 }
 
 /// The most bytes of pixels (four a pixel) of a clipboard picture that is pasted: the size of the largest picture file the
@@ -643,12 +664,12 @@ fn system_picture() -> Option<egui::ColorImage> {
 const MAX_PICTURE_BYTES: usize = 256 << 20;
 
 /// Whether a picture of `size` pixels has some and is within [`MAX_PICTURE_BYTES`].
-fn fits(size: [usize; 2]) -> bool {
+pub(crate) fn fits(size: [usize; 2]) -> bool {
     size[0] > 0 && size[1] > 0 && size[0].checked_mul(size[1]).and_then(|n| n.checked_mul(4)).is_some_and(|b| b <= MAX_PICTURE_BYTES)
 }
 
 /// The PNG file contents of a clipboard picture, or `None` when it has no pixels or is too large to encode.
-fn png_of(image: &egui::ColorImage) -> Option<Vec<u8>> {
+pub(crate) fn png_of(image: &egui::ColorImage) -> Option<Vec<u8>> {
     use image::ImageEncoder;
     // Before the pixels are copied and encoded: a picture larger than the command takes is not worth the memory.
     if !fits(image.size) {
@@ -682,7 +703,7 @@ const ANSWER_FRAMES: u64 = 2;
 
 /// Whether this build can ask the window for the system clipboard on demand. The web build gets
 /// a `Paste` only from the browser's own paste gesture, so it keeps pasting what the window holds.
-const ON_DEMAND: bool = cfg!(not(target_arch = "wasm32"));
+pub(crate) const ON_DEMAND: bool = cfg!(not(target_arch = "wasm32"));
 
 /// A paste command asked for outside the keyboard, held until the system clipboard has been read.
 struct Pending {
@@ -767,7 +788,7 @@ fn active_doc(app: &CadApp) -> Option<u64> {
 }
 
 pub(crate) fn paste_id(id: &str) -> Option<&'static str> {
-    ["pasteclip", "pasteblock", "pasteorig"].into_iter().find(|p| *p == id)
+    ["pasteclip", "pasteblock", "pasteorig", crate::paste_special::COMMAND].into_iter().find(|p| *p == id)
 }
 
 /// Whether the menus offer `spec`. The paste commands count as available while a drawing is open
@@ -840,6 +861,12 @@ pub fn pump(app: &mut CadApp, ctx: &egui::Context) {
         app.paste.cancel();
     }
     if let Some(p) = app.paste.request.take() {
+        // Paste Special opens a window, which takes the keyboard from the field that has it.
+        if p.id == crate::paste_special::COMMAND
+            && let Some(field) = ctx.memory(|m| m.focused())
+        {
+            ctx.memory_mut(|m| m.surrender_focus(field));
+        }
         // A focused text field would take the `Paste` itself.
         if crate::framework::widget_has_keyboard(ctx) {
             run_now(app, p);
@@ -848,8 +875,11 @@ pub fn pump(app: &mut CadApp, ctx: &egui::Context) {
             let id = app.paste.next_id;
             app.paste.next_id += 1;
             app.paste.sent.push(Sent { id, frame, until: now + ANSWER_SECS });
-            ctx.request_repaint_after_secs(WAIT_SECS as f32);
-            app.paste.wait = Some((p, id, now + WAIT_SECS));
+            // The other pastes have this window's copy to fall back on. Paste Special would open without what was copied
+            // elsewhere, so it waits as long as the window may take to answer.
+            let wait = if late && p.id == crate::paste_special::COMMAND { ANSWER_SECS } else { WAIT_SECS };
+            ctx.request_repaint_after_secs(wait as f32);
+            app.paste.wait = Some((p, id, now + wait));
         }
     }
     // A request that can no longer be answered, or the time to give up, ends the wait; a `Paste`

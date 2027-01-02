@@ -73,9 +73,11 @@ pub enum Preference {
     Bangla,
     #[serde(rename = "th")]
     Thai,
+    #[serde(rename = "ja")]
+    Japanese,
 }
 impl Preference {
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 32] = [
         Self::Auto,
         Self::English,
         Self::Greek,
@@ -107,12 +109,13 @@ impl Preference {
         Self::Finnish,
         Self::Bangla,
         Self::Thai,
+        Self::Japanese,
     ];
 
     /// Every preference in the order the Interface Language dialog lists them: Auto, then English
     /// (the source language), then the rest by the language's own name with accents folded, so
     /// Čeština sits under C and Magyar under M. Names in other scripts follow the Latin ones in
-    /// code point order: Greek, Cyrillic, Hebrew, Arabic, Bangla, Tamil, Thai, Georgian, then the CJK languages.
+    /// code point order: Greek, Cyrillic, Hebrew, Arabic, Bangla, Tamil, Thai, Georgian, then the CJK languages (Japanese among them).
     /// The order follows the registry's native name even where the dialog shows an English label
     /// instead (Korean without a Hangul face), so the list does not reorder when a font appears.
     pub fn for_picker() -> Vec<Self> {
@@ -168,6 +171,7 @@ impl Preference {
             Self::Finnish => "fi",
             Self::Bangla => "bn",
             Self::Thai => "th",
+            Self::Japanese => "ja",
         }
     }
 
@@ -255,6 +259,14 @@ impl Preference {
                     "Thai"
                 }
             }
+            // Its letters need a Japanese font, loaded only in the Japanese interface, as for Tamil.
+            Self::Japanese => {
+                if crate::theme::shows_japanese(CURRENT.with(Cell::get)) {
+                    "日本語"
+                } else {
+                    "Japanese"
+                }
+            }
         }
     }
 
@@ -268,6 +280,11 @@ impl Preference {
     }
 
     pub fn resolve(self, locales: &[String]) -> &'static str {
+        self.resolve_with(locales, |_| true)
+    }
+
+    /// Resolve a preference with an additional eligibility rule for Auto's locale search.
+    pub(crate) fn resolve_with(self, locales: &[String], auto_eligible: impl Fn(&str) -> bool) -> &'static str {
         match self {
             Self::English => "en",
             Self::Greek => "el",
@@ -296,10 +313,11 @@ impl Preference {
             Self::Dutch => "nl",
             Self::Tamil => "ta",
             Self::Afrikaans => "af",
-            Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available)).unwrap_or("en"),
+            Self::Auto => locales.iter().find_map(|s| resolve_locale(s, language_is_available).filter(|code| auto_eligible(code))).unwrap_or("en"),
             Self::Finnish => "fi",
             Self::Bangla => "bn",
             Self::Thai => "th",
+            Self::Japanese => "ja",
         }
     }
 }
@@ -315,7 +333,7 @@ pub struct Language {
     catalog: OnceLock<Catalog<'static>>,
 }
 
-pub static LANGUAGES: [Language; 30] = [
+pub static LANGUAGES: [Language; 31] = [
     Language { code: "en", name: "English", source: "", plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
     Language { code: "pl", name: "Polski", source: include_str!("i18n/pl.tsv"), plural: plural_pl, plural_forms: 3, catalog: OnceLock::new() },
     // Greek: one for exactly 1; other for zero and all other integer counts.
@@ -418,6 +436,10 @@ pub static LANGUAGES: [Language; 30] = [
     // ไทย (Thai) has no grammatical plural, so one form covers every count, as for Korean. Its
     // letters come from an installed Thai font or the craft-fonts `Thai` face (`theme::can_show`).
     Language { code: "th", name: "ไทย", source: include_str!("i18n/th.tsv"), plural: plural_ko, plural_forms: 1, catalog: OnceLock::new() },
+    // 日本語 (Japanese) has no grammatical plural, so one form covers every count, as for Korean.
+    // Its letters come from an installed Japanese font or the craft-fonts `Jpan` face
+    // (`theme::can_show`).
+    Language { code: "ja", name: "日本語", source: include_str!("i18n/ja.tsv"), plural: plural_ko, plural_forms: 1, catalog: OnceLock::new() },
     // Finnish plurals follow the English rule: one (1), other (partitive singular after the number).
     Language { code: "fi", name: "Suomi", source: include_str!("i18n/fi.tsv"), plural: plural_en, plural_forms: 2, catalog: OnceLock::new() },
 ];
@@ -436,6 +458,12 @@ pub fn locale_language(tag: &str) -> Option<&'static str> {
 /// `de`, `pt-PT` → `pt-BR`).
 fn language_is_available(language: &Language) -> bool {
     language.code == "en" || !language.source.is_empty()
+}
+
+/// Whether `code` is English or a language whose catalog is loaded in this build. A language
+/// registered ahead of `craft-i18n` cutover (`source: ""`) has none, so its text is English.
+pub(crate) fn has_catalog(code: &str) -> bool {
+    LANGUAGES.iter().any(|l| l.code == code && language_is_available(l))
 }
 
 fn resolve_locale(tag: &str, eligible: impl Fn(&Language) -> bool) -> Option<&'static str> {

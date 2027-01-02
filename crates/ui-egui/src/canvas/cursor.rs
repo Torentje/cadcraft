@@ -1,9 +1,8 @@
 use super::{CadApp, Color32, Pos2, Rect, Shape, SnapCycle, SnapHit, Stroke, Tokens, Vec2, Xf, pos2, snap, vec2};
 
-pub(super) fn draw_snap_marker(p: &egui::Painter, at: Pos2, hit: &SnapHit) {
-    let t = Tokens::get();
+pub(super) fn draw_snap_marker(p: &egui::Painter, at: Pos2, hit: &SnapHit, color: Color32) {
     let s = crate::theme::snap_marker_half();
-    let st = Stroke::new(2.0, t.snap);
+    let st = Stroke::new(2.0, color);
     use snap::mode;
     match hit.mode {
         mode::END => {
@@ -72,6 +71,7 @@ pub(super) fn tooltip_angle(from: Vec2, to: Vec2, ucs: f64) -> i64 {
 /// Acquired tracking points (small `+`, `//` for a Parallel line), the dotted paths the cursor
 /// is on and the tooltip naming them ("Endpoint: 5.0000 < 90°").
 /// `ucs`: the current UCS's X axis (radians), which the tooltips measure angles from.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_tracking(
     p: &egui::Painter,
     xf: &Xf,
@@ -80,10 +80,10 @@ pub(super) fn draw_tracking(
     track: Option<&snap::tracking::Track>,
     far: f64,
     ucs: f64,
+    color: Color32,
 ) {
     use snap::tracking::{Acquired, PathShape};
-    let t = Tokens::get();
-    let st = Stroke::new(1.0, t.snap);
+    let st = Stroke::new(1.0, color);
     let to_screen = |w: Vec2| xf.to_screen(orbit.project(w.to3(0.0)));
     for a in acquired {
         let c = to_screen(a.at());
@@ -115,7 +115,7 @@ pub(super) fn draw_tracking(
                 (0..=96).map(|i| to_screen(e.at_param(t0 - span + span * f64::from(i) / 48.0))).collect()
             }
         };
-        p.extend(Shape::dotted_line(&pts, t.snap, 6.0, 1.0));
+        p.extend(Shape::dotted_line(&pts, color, 6.0, 1.0));
         let (distance, angle) = (cadcraft_engine::units::format_distance(path.from.dist(tr.point), 2, 4), tooltip_angle(path.from, tr.point, ucs));
         tips.push(if path.name == "Polar" {
             crate::tf!("Polar: {distance} < {angle}°", distance = distance, angle = angle)
@@ -206,7 +206,12 @@ pub(super) fn crosshair_spot(
     surround: Color32,
 ) -> (Pos2, Color32) {
     let at = crosshair_at(app, xf, orbit, hover);
-    let ink = paper.map_or(t.crosshair, |paper| crate::theme::crosshair_color(if paper.contains(at) { t.paper } else { surround }));
+    let ink = match paper {
+        None => t.crosshair,
+        Some(paper) if paper.contains(at) => crate::theme::crosshair_color(t.paper),
+        Some(_) if surround == crate::theme::SHEET_SURROUND => crate::theme::crosshair_color(surround),
+        Some(_) => crate::theme::contrasting_ink(surround),
+    };
     (at, ink)
 }
 

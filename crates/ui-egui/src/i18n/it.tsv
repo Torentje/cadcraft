@@ -1384,6 +1384,23 @@ menu	Modify	Edita
 	Check for Updates…	Verifica aggiornamenti…
 	CADCraft is up to date.	CADCraft è aggiornato.
 	Could not check for updates.	Impossibile verificare gli aggiornamenti.
+	Colors...	Colori...
+	Drawing Window Colors	Colori finestra di disegno
+	Context:	Contesto:
+	Interface element:	Elemento dell'interfaccia:
+	2D model space	Spazio modello 2D
+	Sheet / layout	Foglio / layout
+	Uniform background	Sfondo uniforme
+	Crosshairs	Puntatore a croce
+	Grid major lines	Linee principali griglia
+	Grid minor lines	Linee secondarie griglia
+	Object snap marker	Marcatore snap ad oggetto
+	Tracking line	Linea di puntamento
+	Paper	Carta
+	Color:	Colore:
+	Restore Element	Ripristina elemento
+	Restore all contexts	Ripristina tutti i contesti
+	Preview:	Anteprima:
 	Check for Updates	Verifica aggiornamenti
 	Release updates are disabled for this development build.	Gli aggiornamenti di rilascio sono disattivati per questa build di sviluppo.
 	Edit Reference	Modifica riferimento
@@ -1980,41 +1997,6 @@ menu	Modify	Edita
 	{count} differences	{count} differenze
 	{n} more warnings; see the command line.	Altri {n} avvisi; vedi la riga di comando.
 	{property}: that value can't be used here.	{property}: quel valore non può essere usato qui.
-# Drawing Units dialog (from cadcraft#3628, by @icelyfire).
-	Drawing Units	Unità del disegno
-	Precision	Precisione
-	Insertion scale	Scala di inserimento
-	Units to scale inserted content	Unità per scalare il contenuto inserito
-	Sample output	Esempio di output
-	Decimal Degrees	Gradi decimali
-	Deg/Min/Sec	Gradi/min/sec
-	Grads	Gradi centesimali
-	Surveyor's Units	Unità topografiche
-	Unitless	Senza unità
-	Inches	Pollici
-	Feet	Piedi
-	Miles	Miglia
-	Millimeters	Millimetri
-	Centimeters	Centimetri
-	Meters	Metri
-	Kilometers	Chilometri
-	Microinches	Micropollici
-	Mils	Millesimi di pollice
-	Yards	Iarde
-	Angstroms	Angstrom
-	Nanometers	Nanometri
-	Microns	Micron
-	Decimeters	Decimetri
-	Decameters	Decametri
-	Hectometers	Ettometri
-	Gigameters	Gigametri
-	Astronomical Units	Unità astronomiche
-	Light Years	Anni luce
-	Parsecs	Parsec
-	US Survey Feet	Piedi topografici USA
-	US Survey Inch	Pollici topografici USA
-	US Survey Yard	Iarde topografiche USA
-	US Survey Mile	Miglia topografiche USA
 	AI Agents	Agenti IA
 	Drawing list	Elenco disegni
 	Scroll tabs left	Scorri le schede a sinistra
