@@ -18,7 +18,8 @@ use crate::{Accept, Input, Prompt, Result, Session, Step};
 
 /// The rules the Command Aliases dialog checks before it sends an alias to ALIASEDIT.
 pub use pgp::{
-    MAX_ALIAS_PROFILE_BYTES, MAX_ALIASES, alias_name, alias_profile, command_id, restore_aliases, user_alias_command, user_aliases_starting_with,
+    MAX_ALIAS_PROFILE_BYTES, MAX_ALIASES, alias_name, alias_profile, built_in_alias_off, command_id, restore_aliases, user_alias_command,
+    user_aliases_starting_with,
 };
 pub(crate) use pgp::{greek_alias, specs as alias_specs, user_alias};
 pub use template::clean_template;
@@ -50,6 +51,20 @@ pub fn set_io(h: IoHooks) {
 }
 pub fn io() -> Option<&'static IoHooks> {
     IO.get()
+}
+
+/// Optional host adjustment to the drawing being saved, after its view has been set.
+/// The hook receives a private copy. It must not panic: on builds that unwind we
+/// can discard its changes and save normally, but an abort cannot be caught.
+pub type SaveCopyHook = fn(&mut Drawing);
+
+static SAVE_COPY_HOOK: OnceLock<SaveCopyHook> = OnceLock::new();
+
+/// Install a [`SaveCopyHook`] for [`drawing_to_save`] (SAVE, QSAVE and SAVEAS).
+/// The first registration wins, as for [`set_io`]. Autosave and image exports
+/// do not call it.
+pub fn set_save_copy_hook(f: SaveCopyHook) {
+    let _ = SAVE_COPY_HOOK.set(f);
 }
 
 /// [`IoHooks::read`] that also takes the [`ReadControl`] of a read on another thread: the reader
@@ -1444,6 +1459,33 @@ pub(crate) fn update_room_labels(s: &mut Session) -> Result<()> {
 /// an edit: it stays clean or not as it was, and no undo step, LISP routine or running command sees
 /// a change.
 pub fn drawing_to_save(s: &Session) -> Result<std::sync::Arc<Drawing>> {
+    drawing_to_save_with(s, SAVE_COPY_HOOK.get().copied())
+}
+
+fn drawing_to_save_with(s: &Session, hook: Option<SaveCopyHook>) -> Result<std::sync::Arc<Drawing>> {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    let mut d = drawing_with_view(s)?;
+    let Some(hook) = hook else { return Ok(d) };
+    if let Err(payload) = catch_unwind(AssertUnwindSafe(|| {
+        let copy = std::sync::Arc::make_mut(&mut d);
+        // A clone shares handle allocation with undo snapshots. A file is a separate drawing.
+        copy.detach_floor();
+        hook(copy);
+    })) {
+        // The host may have changed the copy before panicking. Rebuild it only on failure.
+        drop(d);
+        // The host's panic payload may itself panic on drop. Leak that second payload on purpose:
+        // dropping it could panic again, out of the save.
+        if let Err(nested) = catch_unwind(AssertUnwindSafe(|| drop(payload))) {
+            Box::leak(nested);
+        }
+        return drawing_with_view(s);
+    }
+    Ok(d)
+}
+
+fn drawing_with_view(s: &Session) -> Result<std::sync::Arc<Drawing>> {
     let st = s.state()?;
     // The tab shown is recorded too, so that the file reopens on it.
     let mut d = on_shown_tab(st).map_or_else(|| st.drawing().clone(), std::sync::Arc::new);
@@ -2288,6 +2330,99 @@ mod tests {
 
     use crate::Session;
     use crate::temp_dir::TempDir;
+
+    #[test]
+    fn save_copy_hook_sees_the_saved_view_and_leaves_the_open_drawing_alone() {
+        fn record_view(d: &mut super::Drawing) {
+            d.new_handle();
+            if let Some((_, height)) = d.header.saved_view() {
+                d.header.set_f64("USERR1", height);
+            }
+        }
+
+        let mut s = Session::new();
+        let view = crate::View { height: 42.0, ..Default::default() };
+        assert!(s.state_mut().unwrap().set_view(view));
+        let st = s.state().unwrap();
+        let before = (st.drawing().header.saved_view(), st.is_dirty(), st.undo.len());
+        let next = st.drawing().next_handle();
+        let copy = super::drawing_to_save_with(&s, Some(record_view)).unwrap();
+
+        assert_eq!(copy.header.f64("USERR1", 0.0), view.height);
+        assert_ne!(st.drawing().header.f64("USERR1", 0.0), view.height);
+        assert_eq!((st.drawing().header.saved_view(), st.is_dirty(), st.undo.len()), before);
+        assert_eq!(st.drawing().next_handle(), next);
+        assert_ne!(copy.next_handle(), next);
+    }
+
+    #[test]
+    fn save_copy_preserves_sharing_without_a_hook_or_a_new_view() {
+        let s = Session::new();
+        let saved = super::drawing_to_save_with(&s, None).unwrap();
+        assert!(std::sync::Arc::ptr_eq(&saved, s.state().unwrap().drawing()));
+    }
+
+    #[test]
+    #[cfg(panic = "unwind")]
+    fn save_copy_recovers_the_view_without_retrying_a_panicking_hook() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        static CALLS: AtomicUsize = AtomicUsize::new(0);
+        static DROPS: AtomicUsize = AtomicUsize::new(0);
+        struct HostError;
+        impl Drop for HostError {
+            fn drop(&mut self) {
+                DROPS.fetch_add(1, Ordering::Relaxed);
+                panic!("host cleanup failed");
+            }
+        }
+
+        fn broken(d: &mut super::Drawing) {
+            d.new_handle();
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            d.header.set_saved_view(cadcraft_geom::Vec2::new(1.0, 2.0), 2.0);
+            d.header.set_str("LASTSAVEDBY", "incomplete");
+            std::panic::panic_any(HostError);
+        }
+
+        let mut s = Session::new();
+        let view = crate::View { height: 72.0, ..Default::default() };
+        assert!(s.state_mut().unwrap().set_view(view));
+        let next = s.state().unwrap().drawing().next_handle();
+        let saved = super::drawing_to_save_with(&s, Some(broken)).unwrap();
+
+        assert_eq!(CALLS.load(Ordering::Relaxed), 1);
+        assert_eq!(DROPS.load(Ordering::Relaxed), 1);
+        assert_eq!(saved.header.saved_view(), Some((view.center, view.height)));
+        assert_ne!(saved.header.str("LASTSAVEDBY", ""), "incomplete");
+        assert_eq!(s.state().unwrap().drawing().next_handle(), next);
+        assert_eq!(saved.next_handle(), next);
+    }
+
+    #[test]
+    #[cfg(panic = "unwind")]
+    fn save_copy_does_not_drop_a_second_panic_payload() {
+        struct Second;
+        impl Drop for Second {
+            fn drop(&mut self) {
+                panic!("second cleanup failed");
+            }
+        }
+        struct First;
+        impl Drop for First {
+            fn drop(&mut self) {
+                std::panic::panic_any(Second);
+            }
+        }
+
+        fn broken(_: &mut super::Drawing) {
+            std::panic::panic_any(First);
+        }
+
+        let s = Session::new();
+        let saved = super::drawing_to_save_with(&s, Some(broken)).unwrap();
+        assert!(std::sync::Arc::ptr_eq(&saved, s.state().unwrap().drawing()));
+    }
 
     #[test]
     fn zoom_on_open_fits_the_model_again_at_the_real_canvas_size_and_leaves_the_file_clean() {

@@ -15,7 +15,7 @@ control server starts, and refuses (`unauthorized`) any request without a matchi
 is `cadcraft-control-<port>.token` in the per-user runtime directory (`$XDG_RUNTIME_DIR`, else
 `~/.cache`; `%LOCALAPPDATA%` on Windows); its path is logged at startup. A client reads the token
 from that file — which requires the desktop user's own filesystem access — and includes it on each
-line. The MCP bridge (`cadcraft-cli mcp --connect`) does this automatically.
+line. The MCP bridge (`cadcraft-cli mcp --connect`) and `cadcraft-cli send` do this automatically.
 
 The server checks the token only once it has read the whole line, so until a request on a
 connection has carried the right token, a line may be at most 64 KiB; a longer one gets an error
@@ -362,7 +362,8 @@ returned by the control channel retain their English source text. See [localizat
 The 3D Mouse settings (Tools ▸ 3D Mouse…) are read and changed with the UI command `ui.spacemouse`,
 through `engine.execute`. Without parameters it opens the dialog; either way it replies with the
 settings, the device `status`, `device` and `detail`, and `highestButton` (the highest button number
-the device has reported this session, 0 before any press).
+the device has reported this session, 0 before any press). While `enabled` is off the app does not
+look for a device and `status` is `disabled`; a device already in use stays connected.
 
 ```json
 {"id":1,"method":"engine.execute","params":{"command":"ui.spacemouse","params":{"settings":{

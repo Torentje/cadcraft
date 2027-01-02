@@ -6,13 +6,13 @@ use std::collections::HashSet;
 
 use cadcraft_color::Color;
 use cadcraft_doc::{BlockBoundsCache, Drawing, EntityKind, Gradient, Handle, Hatch, HatchLoop, entity_bounds_cached};
-use cadcraft_geom::{Bounds2, PolyVertex, Polyline, Vec2, Vec3, point_in_polygon};
+use cadcraft_geom::{PolyVertex, Polyline, Vec2, Vec3, bulge_to_arc, point_in_polygon};
 use serde_json::{Value, json};
 
-use super::assoc::{detach, same_shape};
+use super::assoc::detach;
 use super::{
-    GRADIENT_NAMES, ORIGIN_KW, OriginMode, boundary_loops, boundary_object, boundary_objects_kept, closed_loop, counts_as_open, dedup_loops,
-    gradient_name, island_style, joined_vertices, loops_at, same_joined,
+    GRADIENT_NAMES, LOOP_EPS, ORIGIN_KW, OriginMode, boundary_loops, boundary_object, boundary_objects_kept, closed_loop, counts_as_open,
+    dedup_loops, gradient_name, island_style, joined_vertices, loops_at, same_joined, same_vertices_within,
 };
 use crate::cmd::helpers::lwpoly;
 use crate::cmd::{bad, bool_or, point_param, points_param, size_param, str_param, targets};
@@ -102,7 +102,123 @@ fn outline(l: &HatchLoop) -> Vec<Vec2> {
     Polyline { vertices: l.vertices.clone(), closed: true }.tessellate(1e-3)
 }
 
-/// Link the loops of `h` to closed objects of the same shape: the `boundary` objects when given,
+/// Most pairs of edges compared to match one loop with one object. Longer outlines match only when
+/// their vertices do.
+const MAX_OUTLINE_WORK: usize = 50_000_000;
+
+/// The part of the segment from `a` to `b` that runs within `eps` of the edge from `c` to `d`, as a
+/// range of 0 to 1.
+fn part_along(a: Vec2, b: Vec2, c: Vec2, d: Vec2, eps: f64) -> Option<(f64, f64)> {
+    let len = c.dist(d);
+    if len <= 0.0 {
+        return None;
+    }
+    let u = (d - c) / len;
+    let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
+    for (from, to, min, max) in [((a - c).dot(u), (b - c).dot(u), -eps, len + eps), (u.cross(a - c), u.cross(b - c), -eps, eps)] {
+        let step = to - from;
+        if step == 0.0 {
+            if from < min || from > max {
+                return None;
+            }
+            continue;
+        }
+        let (t0, t1) = ((min - from) / step, (max - from) / step);
+        lo = lo.max(t0.min(t1));
+        hi = hi.min(t0.max(t1));
+    }
+    (lo <= hi).then_some((lo, hi))
+}
+
+/// Whether every edge of the closed outline `a` runs along edges of `b`, within `eps`.
+fn runs_along(a: &[Vec2], b: &[Vec2], eps: f64) -> bool {
+    let edges = |poly: &[Vec2]| -> Vec<(Vec2, Vec2)> { poly.iter().zip(poly.iter().cycle().skip(1)).map(|(p, q)| (*p, *q)).collect() };
+    let along = edges(b);
+    edges(a).into_iter().all(|(p, q)| {
+        let mut parts: Vec<(f64, f64)> = along.iter().filter_map(|&(c, d)| part_along(p, q, c, d, eps)).collect();
+        parts.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut reached = 0.0_f64;
+        for (lo, hi) in parts {
+            if lo > reached {
+                break;
+            }
+            reached = reached.max(hi);
+        }
+        reached >= 1.0
+    })
+}
+
+/// Whether the closed outlines `a` and `b` are equally long and enclose the same area, as far as
+/// moving their points by `eps` can tell. An outline that goes over some of its edges again fills
+/// otherwise. Both are needed: many short edges leave the lengths a wide margin, and turns in
+/// opposite directions can cancel out in the area.
+fn same_measure(a: &[Vec2], b: &[Vec2], eps: f64) -> bool {
+    let from = a.first().copied().unwrap_or_default();
+    let measure = |poly: &[Vec2]| {
+        poly.iter()
+            .zip(poly.iter().cycle().skip(1))
+            .fold((0.0, 0.0), |(len, area), (p, q)| (len + p.dist(*q), area + (*p - from).cross(*q - from) / 2.0))
+    };
+    let ((la, aa), (lb, ab)) = (measure(a), measure(b));
+    (la - lb).abs() <= eps * a.len().min(b.len()) as f64 && (aa.abs() - ab.abs()).abs() <= eps * la.min(lb)
+}
+
+/// The closed outline of `vs` as points, its arcs cut into chords at most `tol` away. Unlike
+/// [`Polyline::tessellate`], also for an arc with a radius over a million times `tol`. `None` when
+/// the outline would have more than `limit` points; nothing over that is allocated. A segment is
+/// straight when [`bulge_to_arc`] takes it for straight.
+fn flatten(vs: &[PolyVertex], tol: f64, limit: usize) -> Option<Vec<Vec2>> {
+    let mut out = Vec::with_capacity(vs.len().min(limit));
+    for (v, w) in vs.iter().zip(vs.iter().cycle().skip(1)) {
+        if out.len() >= limit {
+            return None;
+        }
+        out.push(v.p);
+        if bulge_to_arc(v.p, w.p, v.bulge).is_none() {
+            continue;
+        }
+        let (bulge, chord) = (v.bulge, v.p.dist(w.p));
+        // Worked out from the chord, as the center of a large arc is too far away to be exact.
+        // The diameter has the sign of the bulge.
+        let sweep = 4.0 * bulge.atan();
+        let diameter = chord * (1.0 + bulge * bulge) / (2.0 * bulge);
+        let gap = diameter.abs() * sweep * sweep / 16.0;
+        let n = (1..4096_u32).find(|&n| gap <= tol * f64::from(n) * f64::from(n)).unwrap_or(4096);
+        if out.len().saturating_add(n as usize - 1) > limit {
+            return None;
+        }
+        let tangent = v.p.angle_to(w.p) - sweep / 2.0;
+        out.extend((1..n).map(|i| {
+            let turn = sweep / 2.0 * f64::from(i) / f64::from(n);
+            Vec2::polar(v.p, diameter * turn.sin(), tangent + turn)
+        }));
+    }
+    Some(out)
+}
+
+/// Whether two closed loops follow the same outline once within `eps`, wherever each one starts,
+/// whichever way it runs and however its edges are split.
+fn same_outline(a: &[PolyVertex], b: &[PolyVertex], eps: f64) -> bool {
+    if same_vertices_within(a, b, LOOP_EPS, MAX_OUTLINE_WORK) {
+        return true;
+    }
+    // Each flattened outline has at least as many points as the loop has vertices, so these limits
+    // keep the pairs of edges within `MAX_OUTLINE_WORK` before anything large is allocated.
+    let Some(pa) = flatten(a, eps * 0.1, MAX_OUTLINE_WORK / b.len().max(1)) else { return false };
+    let Some(pb) = flatten(b, eps * 0.1, MAX_OUTLINE_WORK / pa.len().max(1)) else { return false };
+    same_measure(&pa, &pb, eps) && runs_along(&pa, &pb, eps) && runs_along(&pb, &pa, eps)
+}
+
+/// How far the chords [`closed_loop`] gives for `e` may lie from its curve.
+fn chord_error(e: &cadcraft_doc::Entity) -> f64 {
+    match &e.kind {
+        EntityKind::Ellipse(el) => el.major.xy().len() * 1e-3,
+        EntityKind::Spline(_) => 1e-3,
+        _ => 0.0,
+    }
+}
+
+/// Link the loops of `h` to closed objects with the same outline: the `boundary` objects when given,
 /// otherwise any in the hatch's space. Returns the number of loops left without an object.
 fn link(d: &Drawing, handle: Handle, h: &mut Hatch, boundary: Option<&[Handle]>, budget: &mut usize) -> usize {
     let space = d.space_of(handle);
@@ -118,14 +234,14 @@ fn link(d: &Drawing, handle: Handle, h: &mut Hatch, boundary: Option<&[Handle]>,
             continue;
         }
         *budget -= 1;
-        let lb = Bounds2::from_points(outline(l));
+        let lb = Polyline { vertices: l.vertices.clone(), closed: true }.bounds();
         let eps = 1e-4 * (1.0 + lb.width() + lb.height());
         let mut fits = |e: &cadcraft_doc::Entity| {
             let eb = entity_bounds_cached(d, e, 0, &mut cache);
             e.handle != handle
                 && eb.min.dist(lb.min) <= eps
                 && eb.max.dist(lb.max) <= eps
-                && closed_loop(d, e).is_some_and(|vs| same_shape(&vs, &l.vertices))
+                && closed_loop(d, e).is_some_and(|vs| same_outline(&vs, &l.vertices, 2.0 * eps + chord_error(e)))
         };
         let found = match boundary {
             Some(hs) => hs.iter().filter_map(|h| d.entity(*h)).find(|e| fits(e)).map(|e| e.handle),
@@ -610,7 +726,8 @@ pub(super) fn run_hatchedit(s: &mut Session, p: &Value) -> Result<Value> {
                 if missing == 0 {
                     h = linked;
                 } else {
-                    notes.push(format!("Hatch {}: no boundary object found for {missing} loop(s); it stays non-associative.", handle.hex()));
+                    let kept = if h.associative { "it keeps the links it had" } else { "it stays non-associative" };
+                    notes.push(format!("Hatch {}: no boundary object found for {missing} loop(s); {kept}.", handle.hex()));
                 }
             }
             None => {}

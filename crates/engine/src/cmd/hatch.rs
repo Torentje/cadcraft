@@ -680,7 +680,7 @@ fn poly_approximates_spline(poly: &[PolyVertex], sp: &cadcraft_geom::Spline, ver
 
 fn same_island(a: &IslandCandidate, b: &IslandCandidate, tol: f64, ftol: f64) -> bool {
     let (ja, jb) = (&a.joined, &b.joined);
-    if same_vertices_within(ja, jb, tol) {
+    if same_vertices_within(ja, jb, tol, usize::MAX) {
         return true;
     }
     let vertex_eps = tol * 4.0;
@@ -1224,11 +1224,12 @@ fn joined_vertices(l: &HatchLoop) -> Vec<PolyVertex> {
 /// True when two loops joined by [`joined_vertices`] have the same vertex sequence (ignoring
 /// cyclic shift and winding order). Loops with different vertex counts differ at once.
 fn same_joined(a: &[PolyVertex], b: &[PolyVertex]) -> bool {
-    same_vertices_within(a, b, LOOP_EPS)
+    same_vertices_within(a, b, LOOP_EPS, usize::MAX)
 }
 
-/// True when two vertex loops match within `eps` (ignoring cyclic shift and winding order).
-fn same_vertices_within(a: &[PolyVertex], b: &[PolyVertex], eps: f64) -> bool {
+/// True when two vertex loops match within `eps` (ignoring cyclic shift and winding order). Gives up
+/// after comparing `work` pairs of vertices: repeated vertices make each shift take long to refuse.
+fn same_vertices_within(a: &[PolyVertex], b: &[PolyVertex], eps: f64, mut work: usize) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -1236,13 +1237,18 @@ fn same_vertices_within(a: &[PolyVertex], b: &[PolyVertex], eps: f64) -> bool {
     if n == 0 {
         return true;
     }
-    let near = |v1: &PolyVertex, v2: &PolyVertex| v1.p.near(v2.p, eps) && (v1.bulge - v2.bulge).abs() < 1e-6;
-    (0..n).any(|k| (0..n).all(|i| near(&a[i], &b[(i + k) % n])))
+    let mut near = |p: Vec2, q: Vec2| {
+        let go_on = work > 0;
+        work = work.saturating_sub(1);
+        go_on && p.near(q, eps)
+    };
+    let same_bulge = |x: f64, y: f64| (x - y).abs() < 1e-6;
+    (0..n).any(|k| (0..n).all(|i| near(a[i].p, b[(i + k) % n].p) && same_bulge(a[i].bulge, b[(i + k) % n].bulge)))
         || (0..n).any(|k| {
             (0..n).all(|i| {
                 let j = (k + n - (i % n)) % n;
                 let prev_j = (j + n - 1) % n;
-                a[i].p.near(b[j].p, eps) && (a[i].bulge + b[prev_j].bulge).abs() < 1e-6
+                near(a[i].p, b[j].p) && same_bulge(a[i].bulge, -b[prev_j].bulge)
             })
         })
 }
@@ -2442,6 +2448,18 @@ mod tests {
 
     use super::*;
 
+    /// #5667: a loop that stays on one point for long makes each shift take long to refuse.
+    #[test]
+    fn matching_loops_by_vertices_stops_at_its_work_limit() {
+        let at = |x: f64, y: f64| PolyVertex { p: Vec2::new(x, y), ..Default::default() };
+        let mut a = vec![at(0.0, 0.0); 400];
+        a.extend([at(10.0, 0.0), at(10.0, 10.0), at(0.0, 10.0)]);
+        let mut b = a.clone();
+        b.rotate_left(200);
+        assert!(same_vertices_within(&a, &b, LOOP_EPS, usize::MAX));
+        assert!(!same_vertices_within(&a, &b, LOOP_EPS, 10 * a.len()));
+    }
+
     /// The drawing's only hatch and its handle (hatches go behind other objects in the draw order, so not the last entity).
     fn only_hatch(s: &Session) -> (String, Hatch) {
         let d = s.doc().unwrap();
@@ -2573,13 +2591,49 @@ mod tests {
         for style in [1, 2] {
             h.style = style;
             assert_eq!(crate::cmd::hatch_area(&h, usize::MAX), Some(expected));
+            assert_eq!(crate::cmd::hatch_area(&h, HOVER_WORK), Some(expected), "copies take no work");
         }
     }
+
+    /// About what the hover card allows.
+    const HOVER_WORK: usize = 100_000_000;
 
     #[test]
     fn area_checks_work_before_filtering_islands() {
         let h = ignored_round_islands(2500);
-        assert!(crate::cmd::hatch_area(&h, 100_000_000).is_none());
+        assert!(crate::cmd::hatch_area(&h, HOVER_WORK).is_none());
+    }
+
+    /// One loop of 1,500 half circles has few vertices but over a million points once sampled (#5577).
+    #[test]
+    fn area_work_limit_counts_the_points_of_arcs() {
+        let (count, r, depth) = (1500, 1000.0, 10_000.0);
+        let mut vertices: Vec<_> = (0..count).map(|i| PolyVertex::with_bulge(Vec2::new(2.0 * r * f64::from(i), 0.0), -1.0)).collect();
+        let width = 2.0 * r * f64::from(count);
+        vertices.extend([(width, 0.0), (width, -depth), (0.0, -depth)].map(|(x, y)| PolyVertex::new(Vec2::new(x, y))));
+        let h = hatch_of_loops(vec![vertices]);
+        assert!(crate::cmd::hatch_area(&h, HOVER_WORK).is_none());
+        let (area, _) = crate::cmd::hatch_area(&h, usize::MAX).unwrap();
+        let expected = width * depth + f64::from(count) * std::f64::consts::PI * r * r / 2.0;
+        assert!((area - expected).abs() < 1e-6 * expected, "{area}, expected {expected}");
+    }
+
+    /// A star whose edges nearly all cross takes few points to sample and many passes to fill (#5577). The
+    /// outline beside it has too many vertices for the exact measure, which would leave nothing to fill.
+    #[test]
+    fn area_work_limit_counts_the_fill_of_loops_that_cross() {
+        let (points, r) = (351, 1000.0);
+        let star = (0..points).map(|i| {
+            let turn = f64::from(i * (points / 2) % points) / f64::from(points);
+            PolyVertex::new(Vec2::polar(Vec2::ZERO, r, std::f64::consts::TAU * turn + 0.1234567))
+        });
+        let mut beside: Vec<_> = (0..=20_000).map(|i| PolyVertex::new(Vec2::new(2.0 * r + f64::from(i), 0.0))).collect();
+        beside.push(PolyVertex::new(Vec2::new(2.0 * r, 10.0)));
+        let h = hatch_of_loops(vec![star.collect(), beside]);
+        assert!(crate::cmd::hatch_area(&h, HOVER_WORK).is_none());
+        let (area, _) = crate::cmd::hatch_area(&h, usize::MAX).unwrap();
+        let triangle = 20_000.0 * 10.0 / 2.0;
+        assert!(triangle < area && area < triangle + std::f64::consts::PI * r * r, "{area}");
     }
 
     #[test]

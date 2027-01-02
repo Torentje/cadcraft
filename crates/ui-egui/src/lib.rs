@@ -300,6 +300,12 @@ pub struct Services {
     /// are what it loads, and APPLOAD says so instead of asking for a name it cannot read.
     pub no_file_system: bool,
     pub start_control: Option<Box<dyn Fn() -> Receiver<ControlRequest>>>,
+    /// Choose a file to read: (file type description, extensions without the dot). Options ▸
+    /// Profiles ▸ Import... shows only with one.
+    pub pick_file: Option<Box<dyn Fn(&str, &[&str]) -> Option<String>>>,
+    /// Choose a file to write: (suggested name, file type description, extensions). Options ▸
+    /// Profiles ▸ Export... shows only with one.
+    pub pick_save_file: Option<Box<dyn Fn(&str, &str, &[&str]) -> Option<String>>>,
     /// Pick a `.pgp` alias file, starting in the folder given (the last import's).
     pub pick_pgp: Option<Box<dyn Fn(Option<&str>) -> Option<String>>>,
     /// Show a folder in the system's file manager, creating it first if needed. `None` where
@@ -319,7 +325,8 @@ pub type AtExitFn = Box<dyn FnOnce()>;
 
 /// The file dialog to show: Open, PDFIMPORT's PDF picker, Save with the suggested file name,
 /// APPLOAD's `.lsp` picker or ALIASEDIT's `.pgp` picker, starting in the given folder (empty
-/// for the default one), or IMAGEATTACH's raster image picker.
+/// for the default one), IMAGEATTACH's raster image picker, or a profile file to import or (with
+/// the suggested name) export.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pick {
     Open,
@@ -332,6 +339,8 @@ pub enum Pick {
     Lisp(String),
     Pgp(String),
     Image,
+    ProfileOpen,
+    ProfileSave(String),
 }
 
 /// Shows a file dialog without waiting for it and calls the callback (from any thread) with the
@@ -390,6 +399,8 @@ pub struct CadApp {
     last_restore_shortcut_notices: Vec<(egui::KeyboardShortcut, String)>,
     /// The interface's own preferences from the Options dialog ([`options`]).
     pub options: options::UiOptions,
+    /// The named profiles (Options ▸ Profiles, `options.profile`).
+    pub profiles: options::Profiles,
     pub services: Services,
     /// Disabled until an explicit same-origin web host registers a provider.
     pub file_providers: file_providers::Host,
@@ -603,6 +614,7 @@ impl CadApp {
             ui: UiState::default(),
             last_restore_shortcut_notices: Vec::new(),
             options: options::UiOptions::default(),
+            profiles: options::Profiles::default(),
             services,
             file_providers: file_providers::Host::default(),
             canvas: canvas::CanvasState::default(),
@@ -727,6 +739,8 @@ impl CadApp {
             Pick::Lisp(_) => self.services.pick_lisp.is_some(),
             Pick::Pgp(_) => self.services.pick_pgp.is_some(),
             Pick::Image => self.services.pick_image.is_some(),
+            Pick::ProfileOpen => self.services.pick_file.is_some(),
+            Pick::ProfileSave(_) => self.services.pick_save_file.is_some(),
         };
         if !available {
             return None;
@@ -763,6 +777,8 @@ impl CadApp {
             Pick::Lisp(dir) => self.services.pick_lisp.as_ref().and_then(|f| f(dir)),
             Pick::Pgp(dir) => self.services.pick_pgp.as_ref().and_then(|f| f(Some(dir.as_str()).filter(|d| !d.is_empty()))),
             Pick::Image => self.services.pick_image.as_ref().and_then(|f| f()),
+            Pick::ProfileOpen => self.services.pick_file.as_ref().and_then(|f| f(crate::tl!("CADCraft profile"), &["json"])),
+            Pick::ProfileSave(name) => self.services.pick_save_file.as_ref().and_then(|f| f(name, crate::tl!("CADCraft profile"), &["json"])),
         };
         // The person at the window answered the dialog, whoever asked for it.
         self.opening.unattended = false;
@@ -910,6 +926,9 @@ impl CadApp {
         if let Some(r) = menus::run_ui_command(self, id, &params) {
             return r;
         }
+        if let Some(r) = self.recover_by_command(id, &params) {
+            return r;
+        }
         // The bars as the interface shows them now (a `ui.set` may have just changed one), and any
         // MENUBAR, TOOLBAR or RESTOREINTERFACE request applied at once.
         self.sync_bars();
@@ -1007,7 +1026,12 @@ impl CadApp {
         let lower = name.to_ascii_lowercase();
         let own = app_owns_name(&lower);
         let lisp_wins = !own && self.session.lisp_command_beats_alias(name);
-        let resolved = cadcraft_engine::cmd::resolve_alias(&lower);
+        // A built-in alias turned off can be a user alias too: that one routes as its command, as when typed.
+        let user = (!lisp_wins && cadcraft_engine::cmd::file::built_in_alias_off(name))
+            .then(|| cadcraft_engine::cmd::file::user_alias_command(name))
+            .flatten();
+        let name = user.as_deref().unwrap_or(name);
+        let resolved = cadcraft_engine::cmd::resolve_alias(&name.to_ascii_lowercase());
         if !lisp_wins && (resolved == "pasteclip" || resolved == "paste") {
             crate::clipboard::sync_os_clipboard_for_paste(self);
         }
@@ -1079,8 +1103,8 @@ impl CadApp {
     }
 
     /// [`CadApp::cmdline`], but a command name nothing knows (no command, alias, UI command, LISP
-    /// command or system variable) runs `fallback` instead: Enter on a partly typed name accepts
-    /// the highlighted AutoComplete suggestion.
+    /// command or system variable, nor a built-in alias turned off) runs `fallback` instead: Enter
+    /// on a partly typed name accepts the highlighted AutoComplete suggestion.
     pub fn cmdline_or(&mut self, text: &str, fallback: Option<&str>) -> Option<String> {
         self.sync_bars();
         // An Adjust Image window whose command has ended goes before this line can start another
@@ -1096,10 +1120,16 @@ impl CadApp {
             return self.start_or_error(&name);
         }
         let mut unknown = None;
+        // A built-in alias the user turned off starts nothing, not the first suggestion either.
+        let mut off = false;
         if !self.session.prompting() {
             let first = text.split_whitespace().next().unwrap_or("");
             // `cmd {json}` is a programmatic call: the engine runs it with those parameters.
-            let json_form = text.trim_start().get(first.len()..).is_some_and(|rest| rest.trim_start().starts_with('{'));
+            let json = text.trim_start().get(first.len()..).map(str::trim).filter(|rest| rest.starts_with('{'));
+            if let Some(shown) = json.and_then(|json| self.recover_by_typed(first, json)) {
+                return shown;
+            }
+            let json_form = json.is_some();
             // A name typed with the Greek keyboard layout active (ΨΛΟΣΕ for CLOSE) is the Latin name's
             // keys, unless it is a command of its own, as it is when the engine starts it: the
             // interface's own commands answer to it too (CLOSE asks about unsaved changes).
@@ -1125,6 +1155,7 @@ impl CadApp {
                 name
             };
             let rename_with_inputs = !alone && matches!(name.as_str(), "rename" | "ren");
+            off = cadcraft_engine::cmd::file::built_in_alias_off(&name);
             if !first.is_empty() && !json_form {
                 if !first.starts_with("ui.") && !self.paste.running {
                     self.cmd.push_history(text);
@@ -1163,7 +1194,7 @@ impl CadApp {
         self.sync_bars();
         let e = match (r, fallback) {
             (Ok(()), _) => return None,
-            (Err(cadcraft_engine::EngineError::UnknownCommand(_)), Some(f)) => return self.cmdline(f),
+            (Err(cadcraft_engine::EngineError::UnknownCommand(_)), Some(f)) if !off => return self.cmdline(f),
             (Err(e), _) => e.to_string(),
         };
         self.session.echo(e.clone());

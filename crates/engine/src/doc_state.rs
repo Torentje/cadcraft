@@ -151,6 +151,11 @@ impl Clone for ViewportDoc {
 
 static NEXT_UID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+/// A document uid no other drawing of this process has or gets.
+pub(crate) fn fresh_uid() -> u64 {
+    NEXT_UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 impl DocState {
     /// Changes when entering or leaving the block editor, even though the document UID stays
     /// the same. UI drafts tied to a drawing must also check this context.
@@ -188,7 +193,7 @@ impl DocState {
             mspace: None,
             views: Vec::new(),
             view_history: Vec::new(),
-            uid: NEXT_UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            uid: fresh_uid(),
             binary_dxf: false,
             block_edit: None,
             read_only: false,

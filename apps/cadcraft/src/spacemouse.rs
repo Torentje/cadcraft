@@ -3,6 +3,8 @@
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 mod motion;
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+mod search;
 
 use cadcraft_ui_egui::{
     CadApp,
@@ -32,6 +34,13 @@ struct Shared {
     /// Buttons down now.
     held: u32,
     recalibrate: bool,
+    /// The user's setting, from the last poll. Off until then, so nothing is scanned before it is known.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    enabled: bool,
+    /// Set by a poll that saw the setting change, even if it is back at the old value by the time the
+    /// device thread looks. The thread takes it to end its wait and to begin a new search.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    restart: bool,
 }
 
 pub struct SpaceMouse {
@@ -73,6 +82,13 @@ impl SpaceMouse {
         let elapsed = now.saturating_duration_since(self.last_frame).as_secs_f64().min(0.05);
         self.last_frame = now;
         let Ok(mut shared) = self.shared.lock() else { return };
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        {
+            if shared.enabled != app.spacemouse.settings.enabled {
+                shared.enabled = app.spacemouse.settings.enabled;
+                shared.restart = true;
+            }
+        }
         if std::mem::take(&mut app.spacemouse.calibrate_requested) {
             shared.recalibrate = true;
         }
@@ -80,7 +96,7 @@ impl SpaceMouse {
         app.spacemouse.status = shared.status;
         app.spacemouse.device.clone_from(&shared.device);
         app.spacemouse.detail.clone_from(&shared.detail);
-        if changed && !matches!(shared.status, Status::Unavailable | Status::Searching) {
+        if changed && !matches!(shared.status, Status::Unavailable | Status::Disabled | Status::Searching) {
             app.set_status(cadcraft_ui_egui::i18n::tr(app.language(), shared.status.message()));
         }
         let (pressed, held) = (std::mem::take(&mut shared.pressed), shared.held);
@@ -183,53 +199,73 @@ fn set_status(shared: &Mutex<Shared>, ctx: &egui::Context, status: Status, devic
     ctx.request_repaint();
 }
 
+/// Waits before the next look: two seconds, or less if the app quits or the setting changes in
+/// either direction (a poll leaves `restart` set, even if the setting changed twice meanwhile).
 #[cfg(any(target_os = "windows", target_os = "linux"))]
-fn retry(stop: &AtomicBool) {
+fn retry(shared: &Mutex<Shared>, stop: &AtomicBool) {
     for _ in 0..40 {
-        if stop.load(Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(50));
+        if stop.load(Ordering::Relaxed) || !shared.lock().is_ok_and(|state| !state.restart) {
             break;
         }
-        std::thread::sleep(Duration::from_millis(50));
     }
+}
+
+/// Whether to scan for a device now: never while the setting is off, and at once when it has been
+/// turned back on, even if it was off only between two looks of the thread.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn scan_due(search: &mut search::Search, shared: &Mutex<Shared>, ctx: &egui::Context, now: Instant, nodes: impl FnOnce() -> search::Nodes) -> bool {
+    let (enabled, restart) = shared.lock().map(|mut state| (state.enabled, std::mem::take(&mut state.restart))).unwrap_or_default();
+    if enabled {
+        if restart {
+            *search = search::Search::default();
+        }
+        return search.due(now, nodes());
+    }
+    *search = search::Search::default();
+    set_status(shared, ctx, Status::Disabled, None, None);
+    false
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 fn read(shared: Arc<Mutex<Shared>>, stop: Arc<AtomicBool>, ctx: egui::Context) {
+    let mut search = search::Search::default();
     while !stop.load(Ordering::Relaxed) {
-        let mut api = match hidapi::HidApi::new() {
-            Ok(api) => api,
-            Err(error) => {
-                set_status(&shared, &ctx, Status::Error, None, Some(error.to_string()));
-                retry(&stop);
-                continue;
-            }
-        };
-        while !stop.load(Ordering::Relaxed) {
-            if let Err(error) = api.refresh_devices() {
-                set_status(&shared, &ctx, Status::Error, None, Some(error.to_string()));
-                break;
-            }
-            let device =
-                api.device_list().find(|device| matches!(device.vendor_id(), 0x046d | 0x256f) && device.usage_page() == 1 && device.usage() == 8);
-            let Some(info) = device else {
-                set_status(&shared, &ctx, Status::Searching, None, None);
-                retry(&stop);
-                continue;
-            };
-            let name = info.product_string().unwrap_or("3Dconnexion SpaceMouse").to_string();
-            match info.open_device(&api) {
-                Ok(device) => {
-                    set_status(&shared, &ctx, Status::Calibrating, Some(name.clone()), None);
-                    if let Err(error) = read_device(&device, &shared, &stop, &ctx, &name) {
-                        set_status(&shared, &ctx, Status::Disconnected, Some(name), Some(error.to_string()));
-                    }
-                }
-                Err(error) => set_status(&shared, &ctx, Status::OpenFailed, Some(name), Some(error.to_string())),
-            }
-            retry(&stop);
+        if scan_due(&mut search, &shared, &ctx, Instant::now(), search::nodes) && !finds_nothing(&shared, &stop, &ctx) {
+            search = search::Search::default();
         }
-        retry(&stop);
+        retry(&shared, &stop);
     }
+}
+
+/// Scans once and reads the 3D mouse it finds until that is unplugged. Returns whether the scan
+/// worked and there was no 3D mouse.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn finds_nothing(shared: &Mutex<Shared>, stop: &AtomicBool, ctx: &egui::Context) -> bool {
+    // A new context lists the devices itself.
+    let api = match hidapi::HidApi::new() {
+        Ok(api) => api,
+        Err(error) => {
+            set_status(shared, ctx, Status::Error, None, Some(error.to_string()));
+            return false;
+        }
+    };
+    let device = api.device_list().find(|device| matches!(device.vendor_id(), 0x046d | 0x256f) && device.usage_page() == 1 && device.usage() == 8);
+    let Some(info) = device else {
+        set_status(shared, ctx, Status::Searching, None, None);
+        return true;
+    };
+    let name = info.product_string().unwrap_or("3Dconnexion SpaceMouse").to_string();
+    match info.open_device(&api) {
+        Ok(device) => {
+            set_status(shared, ctx, Status::Calibrating, Some(name.clone()), None);
+            if let Err(error) = read_device(&device, shared, stop, ctx, &name) {
+                set_status(shared, ctx, Status::Disconnected, Some(name), Some(error.to_string()));
+            }
+        }
+        Err(error) => set_status(shared, ctx, Status::OpenFailed, Some(name), Some(error.to_string())),
+    }
+    false
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -336,6 +372,55 @@ mod tests {
             Some(())
         });
         assert_eq!(pressed_close, Some((false, true)));
+    }
+
+    #[test]
+    fn no_scan_while_the_setting_is_off_and_one_at_once_when_it_is_back_on() {
+        let mut app = CadApp::new(Session::empty(), Services::default());
+        let ctx = egui::Context::default();
+        let now = Instant::now();
+        let mut mouse = SpaceMouse { shared: Arc::default(), stop: Arc::default(), last_frame: now, moving: false };
+        let mut search = search::Search::default();
+        // The time stands still, so only the setting can ask for another scan.
+        let mut scans = |enabled: bool| {
+            app.spacemouse.settings.enabled = enabled;
+            mouse.poll_at(&mut app, &ctx, now);
+            let mut listed = false;
+            let due = scan_due(&mut search, &mouse.shared, &ctx, now, || {
+                listed = true;
+                None
+            });
+            (due, listed)
+        };
+        assert_eq!(scans(true), (true, true));
+        assert_eq!(scans(true), (false, true), "not again right away");
+        assert_eq!(scans(false), (false, false), "the devices are not even listed");
+        assert_eq!(scans(true), (true, true));
+    }
+
+    #[test]
+    fn a_setting_turned_off_and_on_between_two_looks_starts_a_new_search() {
+        let mut app = CadApp::new(Session::empty(), Services::default());
+        let ctx = egui::Context::default();
+        let start = Instant::now();
+        let mut mouse = SpaceMouse { shared: Arc::default(), stop: Arc::default(), last_frame: start, moving: false };
+        let mut search = search::Search::default();
+        app.spacemouse.settings.enabled = true;
+        mouse.poll_at(&mut app, &ctx, start);
+        // A list that never changes: the search settles and stops asking.
+        let mut scans = 0;
+        for second in 0..600 {
+            scans += usize::from(scan_due(&mut search, &mouse.shared, &ctx, start + Duration::from_secs(second), || Some(Default::default())));
+        }
+        assert!(scans > 0);
+        let later = start + Duration::from_secs(600);
+        assert!(!scan_due(&mut search, &mouse.shared, &ctx, later, || Some(Default::default())), "settled");
+        // The thread does not look while the setting goes off and on again.
+        for enabled in [false, true] {
+            app.spacemouse.settings.enabled = enabled;
+            mouse.poll_at(&mut app, &ctx, later);
+        }
+        assert!(scan_due(&mut search, &mouse.shared, &ctx, later, || Some(Default::default())), "turning it on scans at once");
     }
 
     fn connected_with_buttons(held: u32, pressed: u32) -> Mutex<Shared> {

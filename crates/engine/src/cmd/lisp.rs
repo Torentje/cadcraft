@@ -935,6 +935,7 @@ fn run_dotnet_bridge(s: &mut Session, p: &Value) -> Result<Value> {
                 drawing,
                 points_in: None,
                 mods_in: None,
+                used_undo: false,
             });
             Ok(json!({ "status": "waiting" }))
         }

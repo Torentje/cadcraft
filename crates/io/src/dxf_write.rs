@@ -373,6 +373,15 @@ pub fn entity_sub_record(d: &Drawing, e: &Entity, index: usize) -> Option<(Strin
     match i.attribs.get(index) {
         Some(a) => {
             let base = d.block(&i.block).and_then(|b| common::attdef_base(b, &a.tag));
+            // AutoLISP sees the whole value as group 1, which `entmod` sets (#4174).
+            let mut plain;
+            let a = if a.multiline.as_ref().is_some_and(|m| m.single_line.is_some()) {
+                plain = a.clone();
+                plain.multiline.iter_mut().for_each(|m| m.single_line = None);
+                &plain
+            } else {
+                a
+            };
             entity::attrib_record(&mut w, d, e, index, a, base, &cx);
         }
         None if index == i.attribs.len() => entity::seqend_record(&mut w, e),
@@ -407,6 +416,9 @@ pub(crate) fn dwg_bridge(d: &Drawing, dwg: Version) -> crate::Result<(String, cr
     crate::dxf_table::table_json_to_bridge(&mut tags, dwg);
     if dwg >= Version::R2013 {
         action_param_markers(&mut tags);
+    }
+    if dwg < Version::R2004 {
+        drop_colour_book_names(&mut tags);
     }
     crate::dxf_raw::seed_past_arbitrary_handles(&mut tags);
     Ok((craft_dxf::write_ascii(&tags), craft_dwg::Unwritten::new()))
@@ -534,7 +546,7 @@ fn legacy_visual_style(object: &cadcraft_doc::foreign::ForeignObject) -> bool {
 /// before 2007 one naming the extended data texts cut to what the file can hold, and one naming the
 /// tables whose formulas and styles it leaves out. Empty when the DWG keeps them all whole.
 pub fn dwg_notes(d: &Drawing, version: Version) -> Vec<String> {
-    block_names::note(d).into_iter().chain(cut_data_notes(d, version)).collect()
+    block_names::note(d).into_iter().chain(cut_data_notes(d, version)).chain(colour_book_note(d, version)).collect()
 }
 
 /// The notes of [`dwg_notes`] on the linetypes, extended data texts and tables a DWG of `version` cuts.
@@ -589,12 +601,70 @@ fn cut_data_notes(d: &Drawing, version: Version) -> Vec<String> {
 /// Most tables a note names; the rest are counted.
 const NAMED_TABLES: usize = 5;
 
+/// The note of [`dwg_notes`] on the colour book names a DWG before 2004 leaves out, counted in the
+/// tags the file is written from.
+fn colour_book_note(d: &Drawing, version: Version) -> Option<String> {
+    if version >= Version::R2004 {
+        return None;
+    }
+    // Only a drawing read from a file has such a name: kept beside its object or layer, or among
+    // the groups of an entity kept as read. Without one there is nothing to count.
+    let kept = |x: &cadcraft_doc::foreign::ForeignExtra| x.color_book.is_some();
+    let as_read = |e: &Entity| matches!(&e.kind, EntityKind::Unknown(u) if u.tags.iter().any(|t| t.code == 430));
+    if !d.foreign.entities.values().any(kept) && !d.foreign.records.values().any(kept) && !crate::dxf_raw::all_entities(d).any(as_read) {
+        return None;
+    }
+    // The writer decides which objects and layers the file holds, so it does the counting.
+    let (mut tags, _, _) = sections::tags_kept_for(d, Version::R2000, version, false, true, true, None);
+    let (objects, layers) = drop_colour_book_names(&mut tags);
+    let count = |n: usize, one: &str| (n > 0).then(|| format!("{n} {one}{}", if n == 1 { "" } else { "s" }));
+    let whose = [count(objects, "object"), count(layers, "layer")].into_iter().flatten().collect::<Vec<_>>().join(" and ");
+    (!whose.is_empty()).then(|| {
+        format!("DWG: the colour book names of {whose} were not saved, as a DWG 2000 has no place for them. Save as DWG 2004 or later to keep them.")
+    })
+}
+
+/// Take the colour book names (group 430) of entities and layers out of `tags`, for a DWG before
+/// 2004, which has no place for one: the writer refuses an entity that has one. The writer takes a
+/// 430 anywhere in an entity's record for its colour book name, after the entity's own marker too,
+/// where an entity kept as read can have it: each one goes. How many entities and how many layers
+/// had one.
+fn drop_colour_book_names(tags: &mut Vec<Tag>) -> (usize, usize) {
+    let (mut objects, mut layers) = (0, 0);
+    let (mut entities, mut section_next) = (false, false);
+    // In a layer record; whether this record is counted.
+    let (mut layer, mut counted) = (false, false);
+    tags.retain(|tag| {
+        match tag.code {
+            0 => {
+                let kind = tag.str();
+                section_next = kind.trim() == "SECTION";
+                layer = kind.trim() == "LAYER";
+                counted = false;
+            }
+            2 if section_next => {
+                entities = matches!(tag.str().trim(), "ENTITIES" | "BLOCKS");
+                section_next = false;
+            }
+            430 if entities || layer => {
+                let count = if layer { &mut layers } else { &mut objects };
+                *count += usize::from(!counted);
+                counted = true;
+                return false;
+            }
+            _ => {}
+        }
+        true
+    });
+    (objects, layers)
+}
+
 /// Proxy type names and lookup-parameter subclass names must match the bridge reader's spelling.
 /// Ordinary DXF output retains source spellings.
 fn bridge_markers(tags: &mut [Tag]) {
     for tag in tags.iter_mut().filter(|tag| tag.code == 0) {
         for name in ["ACAD_PROXY_ENTITY", "ACAD_PROXY_OBJECT"] {
-            if tag.str().trim().eq_ignore_ascii_case(name) {
+            if tag.str_ref().unwrap_or_default().trim().eq_ignore_ascii_case(name) {
                 *tag = Tag::s(0, name);
                 break;
             }
@@ -605,8 +675,8 @@ fn bridge_markers(tags: &mut [Tag]) {
     for t in tags.iter_mut() {
         match t.code {
             0 => in_group = false,
-            102 => in_group = t.str().trim().starts_with('{'),
-            100 if !in_group && t.str().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") => {
+            102 => in_group = t.str_ref().unwrap_or_default().trim().starts_with('{'),
+            100 if !in_group && t.str_ref().unwrap_or_default().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") => {
                 *t = Tag::s(100, "AcDbBlockLookupParameter");
             }
             _ => {}
@@ -627,12 +697,12 @@ fn action_param_markers(tags: &mut [Tag]) {
         match t.code {
             0 => {
                 in_group = false;
-                in_xrecord = t.str().trim().eq_ignore_ascii_case("XRECORD");
+                in_xrecord = t.str_ref().unwrap_or_default().trim().eq_ignore_ascii_case("XRECORD");
             }
-            102 => in_group = t.str().trim().starts_with('{'),
+            102 => in_group = t.str_ref().unwrap_or_default().trim().starts_with('{'),
             100 if !in_xrecord
                 && !in_group
-                && t.str().trim() == "AcDbAssocActionParam"
+                && t.str_ref().unwrap_or_default().trim() == "AcDbAssocActionParam"
                 && marker.code == 90
                 && marker.i64() == 0
                 && next.code == 1 =>
@@ -666,6 +736,15 @@ pub fn entity_groups(d: &Drawing, e: &Entity) -> (String, Vec<Tag>) {
     };
     let cx = Ctx { target: Version::R2018, legacy_columns: true, edge_fit_counts: true, ..Ctx::default() };
     let paper = d.space_of(e.handle).is_some_and(|s| !matches!(s, cadcraft_doc::Space::Model));
+    // AutoLISP sees an attribute's whole value as group 1, which `entmod` sets (#4174).
+    let mut plain;
+    let e = if crate::dxf_read::has_single_lines(&e.kind) {
+        plain = e.clone();
+        crate::dxf_read::drop_single_lines(&mut plain.kind);
+        &plain
+    } else {
+        e
+    };
     entity(&mut w, d, e, "0", paper, &cx);
     let mut tags = w.t.into_iter();
     let kind = tags.next().filter(|t| t.code == 0).map(|t| t.value.as_str()).unwrap_or_default();
